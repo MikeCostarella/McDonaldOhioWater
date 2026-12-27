@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { BASE_MAP_IDS, BASE_MAP_LABELS } from "../vendor/basemaps/basemaps";
 import type { BaseMapId } from "../vendor/basemaps/basemaps";
 
+const STATEHOUSE_HOME_URL = "https://mikecostarella.github.io/StatehouseHome/";
+
 export type AppView = "map" | "list";
 
 interface MainMenuProps {
@@ -64,6 +66,17 @@ export default function MainMenu({ view, onViewChange, baseMap, onSetBaseMap }: 
 
       {open && (
         <div id="main-menu-dropdown" role="menu">
+          {/* Statehouse Home is always the first menu item (FleetStandards: statehouse-home). */}
+          <a
+            role="menuitem"
+            className="menu-item menu-link"
+            href={STATEHOUSE_HOME_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            Statehouse Home &#8599;
+          </a>
           <div className="menu-section-label">View</div>
           <button
             type="button"
