@@ -5,7 +5,7 @@ machine (lvp-01, lvp-02).
 
 ## What this is
 
-A map of the Village of McDonald, Ohio municipal water service accounts (1,780 accounts at 1,775
+A map of the Village of McDonald, Ohio municipal water service accounts (1,780 accounts at 1,766
 service locations), built to show where the village's water system serves, including the accounts
 outside the village limits in Weathersfield Township. The data comes from a Village of McDonald
 water account export.
@@ -62,12 +62,21 @@ From `C:\projects\Statehouse\design\how-this-fleet-goes-wrong.md`:
   and `PrototypeHTML/Index.html` have names; the `display` field that copied them into the JSON was
   removed on Dec 28 2026. Any script that rebuilds `locations.json` must not write names back.
 - **`Data/` is private source material.** The repo must stay private while it holds the export.
-- **The pins have not been rebuilt yet.** They are still the first build's geocoder positions (5
-  locations sit in Girard, Youngstown and Warren, which is probably wrong). The Reports tab, the
-  County parcel section and the approximate-pin marks appear by themselves once `locations.json`
-  carries a rebuild: the app looks for `parcelLink` / `approx` on the accounts. GirardOhioWater's
-  `react-app/scripts/build-locations.mjs` is the script to bring across; do not hand-edit coordinates.
-- `react-app/scripts/assign-jurisdictions.mjs` and `assign-streets.mjs` are the first build's scripts.
+- **The pins are rebuilt from county data** (Dec 28 2026) by `react-app/scripts/build-locations.mjs`:
+  county address points and parcels, jurisdiction by point-in-polygon, each account linked to its
+  county parcel (`public/data/parcels.json`, no owner names). It reports by default and writes only
+  with `--apply`:
+  `cd C:\projects\McDonaldOhioWater\react-app; node scripts/build-locations.mjs` (PowerShell).
+  Do not hand-edit coordinates in `locations.json`; settle an account with a row in
+  `tools/address-fixes.csv` (`account,address,lat,lon,note`) and re-run.
+- **`react-app/scripts/water-settings.mjs` is the only McDonald-specific part of the rebuild**
+  (service box, export columns, street aliases, `trustRowZip`). `build-locations.mjs` itself is
+  shared with the other water apps.
+- 14 accounts are approximate (the county has the street but not the house number) and carry an
+  `approxNote` the details box shows; 12 are in review and keep their old pin (Reports tab).
+  Account 117(05) "77 W 2nd St" is probably 77 E Second St (the county has that address and no
+  77 W); it is left approximate until Mike confirms.
+- `react-app/scripts/assign-jurisdictions.mjs` and `assign-streets.mjs` are the first build's scripts, kept for reference; the rebuild replaces them.
 - `tools/make-og-image.py` redraws `react-app/public/og-image.png` from `locations.json`. Re-run it
   after the locations are rebuilt.
 - `react-app/src/vendor/basemaps`, `react-app/src/vendor/help` and `react-app/src/vendor/address-lookup`

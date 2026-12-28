@@ -71,6 +71,8 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
             const gmapLink = `https://www.google.com/maps/search/?api=1&query=${gmapQ}`;
             const dirLink = `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}`;
             const parcel = a.parcel ? parcels[a.parcel] : undefined;
+            // Parcel facts exist only once the pins have been rebuilt from county data.
+            const hasParcels = Object.keys(parcels).length > 0;
             const parcelUrl = a.parcel ? openParcelUrl(a.parcel, a.lat, a.lon) : null;
 
             return (
@@ -89,7 +91,10 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                     className="acct-approx"
                     title="This address is not in the county's address points, so the pin is on the nearest known house number on the same street, or on an earlier position nobody has confirmed. The jurisdiction shown follows the pin."
                   >
-                    &#8776; Approximate location: this address could not be placed exactly.
+                    &#8776; Approximate location.{" "}
+                    {a.review
+                      ? `Needs review: ${a.review} The pin is an earlier position nobody has confirmed.${a.reviewNote ? ` ${a.reviewNote}` : ""}`
+                      : a.approxNote ?? "This address could not be placed exactly."}
                   </div>
                 )}
                 <div className="coord-block">
@@ -150,6 +155,16 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                       <span className="label">Last sale:</span>
                       {parcel.s || "\u2014"}
                     </div>
+                  </div>
+                )}
+                {hasParcels && !a.parcel && (
+                  <div
+                    className="parcel-note parcel-none"
+                    title="An account is linked to a county parcel only when a parcel at the pin is recorded under the account's house number, or is plainly the same building. Otherwise no parcel is shown rather than a doubtful one."
+                  >
+                    {a.approx
+                      ? "No county parcel linked: this pin is not on the account's own address."
+                      : "No county parcel linked: no parcel near this pin is recorded under this house number."}
                   </div>
                 )}
                 <div className="btn-row">

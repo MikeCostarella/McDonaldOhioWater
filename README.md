@@ -1,6 +1,6 @@
 # McDonald Ohio Water Accounts Map
 
-Interactive map of Village of McDonald, Ohio municipal water service accounts — **1,780 accounts across 1,775 service locations** — built as a civic data tool for exploring where the village's water system actually serves.
+Interactive map of Village of McDonald, Ohio municipal water service accounts — **1,780 accounts across 1,766 service locations** — built as a civic data tool for exploring where the village's water system actually serves.
 
 **Live site:** https://mikecostarella.github.io/McDonaldOhioWater/
 
@@ -10,13 +10,13 @@ McDonald's water system reaches well beyond the village limits. A point-in-polyg
 
 | Jurisdiction | Locations |
 |---|---|
-| McDonald | 1,331 |
-| Weathersfield Township | 440 |
-| Girard | 2 |
-| Youngstown | 1 |
+| McDonald | 1,320 |
+| Weathersfield Township | 445 |
 | Warren | 1 |
 
-**444 locations (~25%) — totaling 445 accounts — sit outside McDonald village limits**, almost entirely in surrounding Weathersfield Township. Out-of-village locations are highlighted on the map with a magenta ring.
+**446 locations (~25%), totaling 448 accounts, sit outside McDonald village limits**, almost all in surrounding Weathersfield Township.
+
+Pins are placed from Trumbull County's own address points and parcels (`react-app/scripts/build-locations.mjs`, report first, `--apply` to write). 14 accounts have an approximate pin and 12 are listed for review in the app's Reports tab; the one location shown in Warren is one of those and is not confirmed.
 
 ## Features
 

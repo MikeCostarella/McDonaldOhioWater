@@ -39,6 +39,11 @@ export interface WaterAccount {
    * Set by scripts/build-locations.mjs; absent means placed on the address.
    */
   approx?: boolean;
+  /**
+   * For an approximate pin: what the county's address data lacks and which
+   * known address the pin was put on. Written by scripts/build-locations.mjs.
+   */
+  approxNote?: string;
   /** Why the rebuild sent this account to a person to look at; absent when it did not. */
   review?: string;
   /** What the county data shows about a review account (tools/review-notes.json). */

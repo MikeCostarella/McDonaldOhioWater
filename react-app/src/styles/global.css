@@ -547,6 +547,8 @@ a.menu-item { text-decoration: none; box-sizing: border-box; }
 }
 .parcel-head { font-size: 0.84em; font-weight: 700; color: var(--text-accent); margin-bottom: 4px; }
 .parcel-note { font-size: 0.76em; color: #ffd54f; margin-bottom: 4px; }
+/* The same note standing alone, where an account has no county parcel linked. */
+.parcel-none { margin: 6px 0 2px; font-size: 0.8em; }
 .parcel-sub { color: var(--text-card-label); }
 .btn-parcel { background: var(--btn-parcel); color: #fff; }
 .btn-parcel:hover { background: var(--btn-parcel-hover); }
