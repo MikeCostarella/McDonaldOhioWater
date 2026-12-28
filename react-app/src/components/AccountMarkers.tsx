@@ -68,12 +68,13 @@ function AccountMarkers({
             radius={radiusForCount(count)}
             pathOptions={{
               fillColor: colorForCount(count),
-              color: outside ? "#E040FB" : "rgba(255,255,255,0.6)",
-              weight: outside ? 2.5 : 1.5,
+              // An approximate pin gets a dark dashed edge: the ordinary pale edge cannot be
+              // seen dashed against a light base map. Outside the limits it stays magenta, dashed.
+              color: outside ? "#E040FB" : loc.approx ? "#1a2733" : "rgba(255,255,255,0.6)",
+              weight: outside || loc.approx ? 2.5 : 1.5,
               opacity: 1,
               fillOpacity: 0.85,
-              // A dashed edge marks a pin that is only approximately placed.
-              dashArray: loc.approx ? "3 3" : undefined,
+              dashArray: loc.approx ? "4 3" : undefined,
             }}
             eventHandlers={onSelect ? { click: () => onSelect(loc) } : undefined}
           >

@@ -564,7 +564,8 @@ a.menu-item { text-decoration: none; box-sizing: border-box; }
   border-radius: 0 4px 4px 0;
 }
 .legend-dot.legend-ring-outside { background: transparent; border: 2.5px solid #e040fb; box-sizing: border-box; }
-.legend-dot.legend-ring-approx { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.8); box-sizing: border-box; }
+/* Matches the map: a dark dashed edge on the pin, shown here on a pale dot so it reads on the dark legend. */
+.legend-dot.legend-ring-approx { background: #cfd8dc; border: 2px dashed #1a2733; box-sizing: border-box; }
 
 /* --- Jurisdiction Summary tab (reuses the list table's look) --- */
 #account-table.summary-table thead th,
