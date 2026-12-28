@@ -1,6 +1,7 @@
 /**
- * Footer strip showing when this build was produced (injected at build time
- * via the __BUILD_TIME__ define in vite.config.ts) plus an attribution line.
+ * Footer strip showing the Costarella Innovations, LLC copyright (year
+ * auto-updates) and when this build was produced — injected at build time via
+ * the __BUILD_TIME__ define in vite.config.ts — including the time zone.
  */
 export default function BuildStamp() {
   // __BUILD_TIME__ is an ISO string; format it for display, falling back to
@@ -13,14 +14,20 @@ export default function BuildStamp() {
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZoneName: "short",
     });
   } catch {
     /* keep raw ISO string */
   }
 
+  // Auto-updating copyright year so the notice never goes stale.
+  const year = new Date().getFullYear();
+
   return (
     <div id="footer">
-      <span>McDonald Ohio Water Accounts Map &middot; Mike Costarella</span>
+      <span id="copyright">
+        &copy; {year} Costarella Innovations, LLC. All rights reserved.
+      </span>
       <span id="build-time">Build: {built}</span>
     </div>
   );

@@ -5,7 +5,7 @@ import { HOME_JURISDICTION } from "../types/account";
  * Tooltip HTML for a location marker. Single-account locations show address +
  * account number; multi-account show the first street and a count. When the
  * location is outside the home jurisdiction, a magenta jurisdiction line is
- * appended (Girard serving beyond its limits).
+ * appended (service beyond the home limits).
  */
 export function tooltipHtml(loc: WaterLocation): string {
   const accts = loc.accounts;
@@ -19,6 +19,9 @@ export function tooltipHtml(loc: WaterLocation): string {
   }
   if (loc.jurisdiction && loc.jurisdiction !== HOME_JURISDICTION) {
     body += `<br><span style="color:#E040FB">⚑ ${loc.jurisdiction}</span>`;
+  }
+  if (loc.approx) {
+    body += `<br><span style="color:#FFD54F">\u2248 approximate location</span>`;
   }
   return body;
 }

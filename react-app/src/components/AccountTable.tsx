@@ -167,7 +167,7 @@ export default function AccountTable({
                 >
                   {col.label}
                   <span className="sort-caret">
-                    {sortKey === col.key ? (asc ? " ▲" : " ▼") : ""}
+                    {sortKey === col.key ? (asc ? " \u25B2" : " \u25BC") : ""}
                   </span>
                 </th>
               ))}

@@ -1,4 +1,4 @@
-/* Design tokens for the Girard Ohio Water map.
+/* Design tokens for the water maps.
    Palette and fonts copied verbatim from the prototype's <style> block so the
    React app is visually identical. */
 
@@ -8,6 +8,7 @@
   --bg-header-1: #0d2137;
   --bg-header-2: #1b3d5c;
   --bg-stats: #0d1e2d;
+  --bg-masthead: #0d2137; /* read by the vendored help pane (vendor/help/help.css) */
   --bg-search: #0f2335;
   --bg-input: #1a2f42;
   --bg-dialog-1: #0f2234;

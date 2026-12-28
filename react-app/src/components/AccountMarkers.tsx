@@ -5,6 +5,7 @@ import type { WaterLocation } from "../types/account";
 import { HOME_JURISDICTION } from "../types/account";
 import { colorForCount, radiusForCount } from "../data/markerStyle";
 import { tooltipHtml } from "../data/tooltip";
+import { filterLocations } from "../data/filterLocations";
 
 interface AccountMarkersProps {
   locations?: WaterLocation[];
@@ -25,17 +26,11 @@ function isOutside(loc: WaterLocation): boolean {
   return !!loc.jurisdiction && loc.jurisdiction !== HOME_JURISDICTION;
 }
 
-/** Street names for a location (handles the ~18 corner locations with two). */
-function streetsOf(loc: WaterLocation): string[] {
-  if (loc.streetNames && loc.streetNames.length) return loc.streetNames;
-  return [loc.streetName ?? "Unknown"];
-}
-
 /**
  * One CircleMarker per location, colored + sized by account count, grouped into
  * a MarkerClusterGroup. Out-of-city locations get a magenta ring. Locations are
- * filtered by jurisdiction and/or street when those selections are supplied
- * (both applied together — AND).
+ * filtered by jurisdiction and/or street via the shared filterLocations() — the
+ * same predicate the list view uses, so map and table always agree.
  *
  * Wrapped in React.memo: rebuilding ~5,568 markers + the cluster tree is
  * expensive, so this must NOT re-render when unrelated app state (e.g. the
@@ -47,29 +42,21 @@ function AccountMarkers({
   selectedJurisdictions,
   selectedStreets,
 }: AccountMarkersProps) {
-  const shown = locations.filter((loc) => {
-    if (
-      selectedJurisdictions &&
-      !selectedJurisdictions.has(loc.jurisdiction ?? "Unassigned")
-    ) {
-      return false;
-    }
-    if (
-      selectedStreets &&
-      !streetsOf(loc).some((s) => selectedStreets.has(s))
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const shown = filterLocations(locations, selectedJurisdictions, selectedStreets);
 
   return (
     <MarkerClusterGroup
       chunkedLoading
       maxClusterRadius={50}
-      spiderfyOnMaxZoom
+      // A cluster click always zooms in. With spiderfy on, a click at the last
+      // clustered zoom fanned the markers out on legs instead of zooming one
+      // more step to where each location stands alone.
+      spiderfyOnMaxZoom={false}
       showCoverageOnHover={false}
-      disableClusteringAtZoom={17}
+      // Clusters stop at zoom 16, the first zoom where the base map prints every
+      // street name. At 17 (the old setting) the bubbles sat on the streets and
+      // covered the names of a neighbourhood the reader was trying to read.
+      disableClusteringAtZoom={16}
     >
       {shown.map((loc, i) => {
         const count = loc.accounts.length;
@@ -85,6 +72,8 @@ function AccountMarkers({
               weight: outside ? 2.5 : 1.5,
               opacity: 1,
               fillOpacity: 0.85,
+              // A dashed edge marks a pin that is only approximately placed.
+              dashArray: loc.approx ? "3 3" : undefined,
             }}
             eventHandlers={onSelect ? { click: () => onSelect(loc) } : undefined}
           >

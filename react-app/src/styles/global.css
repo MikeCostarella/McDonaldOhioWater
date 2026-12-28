@@ -134,6 +134,9 @@ body {
 .acct-num { font-size: 1em; font-weight: bold; color: var(--text-accent); margin-bottom: 6px; }
 .acct-row { font-size: 0.82em; color: var(--text-card); margin: 3px 0; display: flex; gap: 8px; }
 .acct-row .label { color: var(--text-card-label); min-width: 80px; flex-shrink: 0; }
+.coord-block { display: flex; align-items: center; gap: 10px; margin: 3px 0; }
+.coord-block .coord-vals { flex: 1; min-width: 0; }
+.coord-block .btn-copy { margin-left: auto; flex-shrink: 0; }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .map-btn {
@@ -153,13 +156,6 @@ body {
 .btn-gmap:hover { background: var(--btn-gmap-hover); }
 .btn-dir { background: var(--btn-dir); color: #fff; }
 .btn-dir:hover { background: var(--btn-dir-hover); }
-.btn-copy { background: var(--btn-primary); color: #fff; }
-.btn-copy:hover { background: var(--btn-primary-hover); }
-
-/* Coordinates row with a Copy button to the right of the lat/lon values. */
-.coord-block { display: flex; align-items: center; gap: 10px; margin: 3px 0; }
-.coord-block .coord-vals { flex: 1; min-width: 0; }
-.coord-block .btn-copy { margin-left: auto; flex-shrink: 0; }
 
 /* Leaflet tooltip override (ported from prototype) */
 .leaflet-tooltip {
@@ -268,45 +264,7 @@ body {
 }
 #footer #build-time { color: var(--text-muted); }
 
-/* Header "?" help button + the credit text beside it. */
-#help-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  margin-right: 10px;
-  vertical-align: middle;
-}
-#help-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-.meta-credit {
-  vertical-align: middle;
-}
-
-/* Help dialog content. */
-.help-body {
-  font-size: 0.95em;
-  line-height: 1.5;
-}
-.help-intro {
-  margin: 0 0 12px;
-}
-.help-body p {
-  margin: 0 0 8px;
-}
-.help-heading {
-  margin: 16px 0 4px;
-  font-size: 1em;
-  color: #7cc0f0;
-}
-
+/* --- Header left group: hamburger menu + title --- */
 .header-left { display: flex; align-items: center; gap: 14px; }
 
 /* --- Main (hamburger) menu --- */
@@ -443,7 +401,7 @@ body {
 }
 #account-table tbody tr { cursor: pointer; transition: background 0.12s; }
 #account-table tbody tr:hover { background: rgba(46, 125, 190, 0.18); }
-/* Out-of-village accounts get a subtle magenta cue, matching the map ring. */
+/* Out-of-town accounts get a subtle magenta cue, matching the map ring. */
 #account-table tbody tr.outside td:first-child {
   box-shadow: inset 3px 0 0 var(--marker-most);
 }
@@ -451,6 +409,173 @@ body {
 /* Hidden map container: kept mounted (so pan/zoom + "you are here" survive)
    but removed from layout while the list view is showing. */
 #map-wrap.hidden { display: none; }
+
+/* Header "?" help button (vendor/help HelpButton) + the credit text beside it. */
+#header .meta .fh-btn {
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.meta-credit {
+  vertical-align: middle;
+}
+
+/* --- Main menu accordion (fleet standard main-menu; structure ported from
+   OhioLearningInstitutions, colours from this app's dark theme) --- */
+#main-menu-dropdown {
+  width: 240px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+a.menu-item { text-decoration: none; box-sizing: border-box; }
+.accordion-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--bg-dialog-header-1), var(--bg-dialog-header-2));
+  color: var(--text-accent);
+  font-family: inherit;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+.accordion-head:hover { filter: brightness(1.15); }
+.accordion-chevron { font-size: 0.9em; opacity: 0.85; transition: transform 0.2s; }
+.accordion-head.open .accordion-chevron { transform: rotate(90deg); }
+.accordion-body { padding: 4px 0 6px; }
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 0.85em;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.menu-check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--btn-primary);
+}
+
+/* --- View tabs (fleet standard; ported from OhioLearningInstitutions .tabs) --- */
+.tabs {
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+  background: var(--bg-stats);
+  border-bottom: 1px solid var(--border-stats);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  padding: 9px 14px 7px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs button:hover { color: var(--text-accent); }
+.tabs button.active { color: var(--text-accent); border-bottom-color: var(--border-accent-bright); }
+.tabs button:focus-visible { outline: 2px solid var(--border-accent-bright); outline-offset: -2px; }
+
+/* --- Reports tab (fleet report-links standard: sorted column marked and named) --- */
+.report-picker {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+.report-picker button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-accent);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.82em;
+  cursor: pointer;
+}
+.report-picker button:hover { border-color: var(--border-accent-bright); }
+.report-picker button.active { background: var(--btn-primary); color: #fff; font-weight: 600; }
+.report-picker .copy-link { margin-left: auto; background: var(--btn-clear); }
+.sort-note {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 6px 16px;
+  font-size: 0.76em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-stats);
+}
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#account-table.report-table tbody td { white-space: nowrap; vertical-align: top; }
+#account-table.report-table tbody td.wrap { white-space: normal; min-width: 240px; max-width: 460px; line-height: 1.35; }
+#account-table.report-table tbody td.num { color: var(--text-muted); }
+#account-table.report-table tbody td.sorted-col { background: rgba(91, 196, 245, 0.08); }
+
+/* --- County parcel facts in the details box --- */
+.parcel-block {
+  margin: 8px 0 4px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
+  background: rgba(46, 125, 190, 0.08);
+}
+.parcel-head { font-size: 0.84em; font-weight: 700; color: var(--text-accent); margin-bottom: 4px; }
+.parcel-note { font-size: 0.76em; color: #ffd54f; margin-bottom: 4px; }
+.parcel-sub { color: var(--text-card-label); }
+.btn-parcel { background: var(--btn-parcel); color: #fff; }
+.btn-parcel:hover { background: var(--btn-parcel-hover); }
+
+/* --- Approximate-location cues (details box + legend) --- */
+.acct-approx {
+  margin: 6px 0 2px;
+  padding: 5px 8px;
+  border-left: 3px solid #ffd54f;
+  background: rgba(255, 213, 79, 0.1);
+  color: #ffd54f;
+  font-size: 0.8em;
+  border-radius: 0 4px 4px 0;
+}
+.legend-dot.legend-ring-outside { background: transparent; border: 2.5px solid #e040fb; box-sizing: border-box; }
+.legend-dot.legend-ring-approx { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.8); box-sizing: border-box; }
+
+/* --- Jurisdiction Summary tab (reuses the list table's look) --- */
+#account-table.summary-table thead th,
+#account-table.summary-table tbody tr { cursor: default; }
+#account-table.summary-table tbody td.num { color: var(--text-main); }
+#account-table.summary-table tfoot td {
+  padding: 8px 14px;
+  font-weight: 700;
+  color: var(--text-accent);
+  border-top: 2px solid var(--border-accent);
+  white-space: nowrap;
+}
+#account-table.summary-table tfoot td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* --- Geolocation "you are here" marker + locate button --- */
 .user-loc-icon { background: transparent; border: none; }
@@ -640,6 +765,12 @@ body {
   font-size: 0.82em;
 }
 
+/* Filters fold: on desktop the two filter dropdowns sit inline and the
+   Filters button is hidden; the phone rules below fold them behind it. */
+.filter-fold { display: contents; }
+#search-bar .filter-toggle { display: none; }
+#stats-bar .stat .label-short { display: none; }
+
 /* ============================================================
    Mobile / narrow-viewport responsive treatment (<= 640px)
    The base layout is a set of non-wrapping horizontal flex rows
@@ -648,30 +779,34 @@ body {
    ============================================================ */
 @media (max-width: 640px) {
   /* Header: stack title over meta, smaller type */
+  /* Header: one row (menu, title, help). The subtitle and the credit line
+     are dropped on phones so the map keeps the screen. */
   #header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    gap: 8px;
     padding: 8px 12px;
   }
-  #header .title-block h1 { font-size: 1.1em; letter-spacing: 0.5px; }
-  #header .title-block p { font-size: 0.7em; }
-  #header .meta { text-align: left; font-size: 0.66em; line-height: 1.4; }
+  #header .title-block h1 { font-size: 1.05em; letter-spacing: 0.5px; }
+  #header .title-block p { display: none; }
+  #header .meta { flex-shrink: 0; }
+  #header .meta .meta-credit { display: none; }
+  #header .meta .fh-btn { margin-right: 0; }
 
   /* Stats bar: allow wrapping, tighter gaps */
   #stats-bar {
-    gap: 6px 14px;
+    gap: 4px 12px;
     flex-wrap: wrap;
     padding: 5px 12px;
     font-size: 0.7em;
   }
+  #stats-bar .stat .label-full { display: none; }
+  #stats-bar .stat .label-short { display: inline; }
   /* Each .stat is a flex unit; its label + number never split. Wrapping
      happens between stats at the #stats-bar level. */
   #stats-bar .stat { white-space: nowrap; }
   /* Drop the pipe dividers on mobile — wrapped stats shouldn't show a leading
      "|"; the row gap separates them instead. */
   #stats-bar .stat + .stat::before { content: none; }
-  /* Use the shorter "Outside Girard:" label on mobile to fit on one line. */
+  /* Use the shorter "Outside <place>:" label on mobile to fit on one line. */
   #stats-bar .label-full { display: none; }
   #stats-bar .label-short { display: inline; }
 
@@ -681,13 +816,22 @@ body {
     gap: 8px;
     padding: 8px 12px;
   }
-  /* Input takes the full first row; buttons/filters wrap below */
+  /* One row: search box, Search (icon only), Clear, Filters. */
   #search-bar > input {
-    flex: 1 1 100%;
+    flex: 1 1 90px;
+    min-width: 0;
     max-width: none;
   }
-  #search-bar button { flex: 0 0 auto; }
+  #search-bar button { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
+  #search-bar .btn-text { display: none; }
   #search-bar .search-msg { flex: 1 1 100%; margin-left: 0; }
+  #search-bar .filter-toggle { display: inline-flex; align-items: center; gap: 4px; background: var(--btn-clear); }
+  #search-bar .filter-toggle.open { background: var(--btn-primary); }
+  .filter-chevron { font-size: 0.8em; transition: transform 0.2s; }
+  .filter-toggle.open .filter-chevron { transform: rotate(90deg); }
+  /* The two filters: folded away until Filters is pressed, then stacked. */
+  .filter-fold { display: none; }
+  .filter-fold.open { display: flex; flex-direction: column; gap: 8px; flex: 1 1 100%; }
 
   /* Filter dropdowns: full-width buttons share a row, panels stay on-screen */
   .jur-filter { margin-left: 0; flex: 1 1 100%; }
@@ -708,6 +852,31 @@ body {
   .jur-filter-list { max-height: 40vh; }
 
   /* Legend + locate button: nudge in from edges, cap legend width */
-  #legend { bottom: 14px; right: 8px; max-width: 60vw; }
+  #legend { bottom: 22px; right: 8px; max-width: 60vw; }
   #locate-btn { bottom: 14px; left: 8px; }
+
+  /* Header-left (hamburger + title) stays a row above the meta line */
+  .header-left { gap: 10px; min-width: 0; flex: 1 1 auto; }
+  #main-menu-btn { width: 32px; height: 32px; }
+
+  /* Reports on a phone: each account is a card, one labelled line per column,
+     so the Issue and county-data text can be read without sideways scrolling. */
+  .report-picker { padding: 8px 12px 0; }
+  .sort-note { padding: 6px 12px; }
+  #account-table.report-table thead { display: none; }
+  #account-table.report-table tbody tr { display: block; padding: 8px 12px; border-bottom: 1px solid var(--border-stats); }
+  #account-table.report-table tbody td { display: block; padding: 2px 0; border: none; white-space: normal; max-width: none; min-width: 0; text-align: left; }
+  #account-table.report-table tbody td.wrap { max-width: none; min-width: 0; }
+  #account-table.report-table tbody td::before { content: attr(data-label) ": "; color: var(--text-card-label); font-size: 0.9em; }
+  #account-table.report-table tbody td.num { display: none; }
+
+  /* Table: tighter type/padding; horizontal scroll handles narrow screens */
+  #account-table { font-size: 0.76em; }
+  #account-table thead th { padding: 8px 10px; }
+  #account-table tbody td { padding: 6px 10px; }
+  .table-caption { padding: 7px 12px; font-size: 0.72em; }
 }
+
+/* Copy-coordinates button in the detail dialogs. */
+.btn-copy { background: var(--btn-primary); color: #fff; }
+.btn-copy:hover { background: var(--btn-primary-hover); }

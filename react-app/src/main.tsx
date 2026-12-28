@@ -4,6 +4,13 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./styles/tokens.css";
 import "./styles/global.css";
+import "./vendor/help/help.css";
+import { adoptQueryLink, FILTER_KEYS } from "./lib/reportLinks";
+
+// A copied report link has no "#" in it (?report=review&sortedby=address). Turn
+// it back into the app's "#" address before anything reads it (fleet standard
+// copy-link-query).
+adoptQueryLink(FILTER_KEYS);
 
 // Show a new version as soon as it is downloaded (fleet standard pwa-update).
 // With registerType 'autoUpdate' this reloads the page once the new copy has

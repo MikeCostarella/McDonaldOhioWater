@@ -1,23 +1,28 @@
+import { LIMITS, WATER } from "../config/water";
 import { useEffect } from "react";
 import type { WaterLocation } from "../types/account";
 import { HOME_JURISDICTION } from "../types/account";
 import CopyCoordsButton from "./CopyCoordsButton";
+import { dollars, landUseLabel, openParcelUrl, type ParcelIndex } from "../data/parcels";
 
 interface AccountDialogProps {
   /** The selected location, or null when the dialog is closed. */
   location: WaterLocation | null;
+  /** County parcel facts by parcel number (parcels.json). */
+  parcels: ParcelIndex;
   onClose: () => void;
 }
 
 /**
  * Detail modal shown when a marker is clicked. Lists every account at the
  * location with address, coordinates, and Google Maps / Directions links.
- * Ported from the prototype's openDialog(); the Auditor parcel button is
- * intentionally omitted.
+ * Each account linked to a county parcel also shows that parcel's land use,
+ * acreage, values and last sale, with a link into TrumbullCountyParcels. No
+ * owner name is shown or stored.
  *
  * Closes on the X button, a backdrop click, or the Escape key.
  */
-export default function AccountDialog({ location, onClose }: AccountDialogProps) {
+export default function AccountDialog({ location, parcels, onClose }: AccountDialogProps) {
   // Escape-to-close, registered only while the dialog is open.
   useEffect(() => {
     if (!location) return;
@@ -55,7 +60,7 @@ export default function AccountDialog({ location, onClose }: AccountDialogProps)
           <div className={`dialog-jurisdiction${outside ? " outside" : ""}`}>
             {outside ? "⚑ " : ""}
             Jurisdiction: <b>{location.jurisdiction}</b>
-            {outside ? " (outside McDonald city limits)" : ""}
+            {outside ? ` (outside ${WATER.place} ${LIMITS})` : ""}
           </div>
         )}
         <div id="dialog-body">
@@ -65,6 +70,8 @@ export default function AccountDialog({ location, onClose }: AccountDialogProps)
             );
             const gmapLink = `https://www.google.com/maps/search/?api=1&query=${gmapQ}`;
             const dirLink = `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}`;
+            const parcel = a.parcel ? parcels[a.parcel] : undefined;
+            const parcelUrl = a.parcel ? openParcelUrl(a.parcel, a.lat, a.lon) : null;
 
             return (
               <div className="acct-card" key={a.acct}>
@@ -77,6 +84,14 @@ export default function AccountDialog({ location, onClose }: AccountDialogProps)
                   <span className="label">City/State:</span>
                   {a.city}, {a.state} {a.zip}
                 </div>
+                {a.approx && (
+                  <div
+                    className="acct-approx"
+                    title="This address is not in the county's address points, so the pin is on the nearest known house number on the same street, or on an earlier position nobody has confirmed. The jurisdiction shown follows the pin."
+                  >
+                    &#8776; Approximate location: this address could not be placed exactly.
+                  </div>
+                )}
                 <div className="coord-block">
                   <div className="coord-vals">
                     <div className="acct-row">
@@ -90,7 +105,65 @@ export default function AccountDialog({ location, onClose }: AccountDialogProps)
                   </div>
                   <CopyCoordsButton lat={a.lat} lon={a.lon} label="Copy" />
                 </div>
+                {a.parcel && parcel && (
+                  <div className="parcel-block">
+                    <div
+                      className="parcel-head"
+                      title="The county parcel this account sits on, from the Trumbull County Auditor's records. Owner names are not shown here."
+                    >
+                      County parcel {a.parcel}
+                    </div>
+                    {a.parcelLink && a.parcelLink !== "address" && (
+                      <div
+                        className="parcel-note"
+                        title={
+                          a.parcelLink === "nearest"
+                            ? "The county has no parcel under this exact house number. This is the parcel on the same street at the pin: an apartment building, plaza or double recorded under another number."
+                            : "The county lists this house number on a different street at this spot, usually a corner lot addressed on the side street."
+                        }
+                      >
+                        {a.parcelLink === "nearest"
+                          ? `Nearest parcel on this street, listed by the county as ${parcel.f}.`
+                          : `Corner lot: the county lists it as ${parcel.f}.`}
+                      </div>
+                    )}
+                    <div className="acct-row" title="The county's land-use class for the parcel, with its three-digit Ohio code">
+                      <span className="label">Land use:</span>
+                      {landUseLabel(parcel.u)}
+                    </div>
+                    <div className="acct-row" title="Size of the parcel in acres">
+                      <span className="label">Acres:</span>
+                      {/* The county records 0 for some parcels; that is "not recorded", not a zero-acre lot. */}
+                      {parcel.a ? parcel.a.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "\u2014"}
+                    </div>
+                    <div className="acct-row" title="The Auditor's market value: land plus buildings">
+                      <span className="label">Market value:</span>
+                      {dollars(parcel.tm)}
+                      {parcel.lm != null && parcel.bm != null && (
+                        <span className="parcel-sub">
+                          {" "}
+                          (land {dollars(parcel.lm)}, building {dollars(parcel.bm)})
+                        </span>
+                      )}
+                    </div>
+                    <div className="acct-row" title="The date of the parcel's last recorded sale">
+                      <span className="label">Last sale:</span>
+                      {parcel.s || "\u2014"}
+                    </div>
+                  </div>
+                )}
                 <div className="btn-row">
+                  {parcelUrl && (
+                    <a
+                      className="map-btn btn-parcel"
+                      href={parcelUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`Open this parcel in the ${WATER.county} County Parcels app (new tab)`}
+                    >
+                      &#127969; Open parcel
+                    </a>
+                  )}
                   <a
                     className="map-btn btn-gmap"
                     href={gmapLink}

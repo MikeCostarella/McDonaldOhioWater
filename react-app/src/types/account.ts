@@ -1,4 +1,6 @@
-// Domain types for the Girard Ohio Water Accounts map.
+import { WATER } from "../config/water";
+
+// Domain types for the water accounts map (shared by the four water apps).
 // Captured verbatim from the prototype's LOCATIONS data shape.
 
 /** A single water-service account at a location. */
@@ -13,19 +15,34 @@ export interface WaterAccount {
   lat: number;
   lon: number;
   /**
-   * Parcel ID. Almost always empty in the source data (2 of ~6,000),
-   * but when present it drives the Trumbull County Auditor link.
+   * County parcel number this account sits on, or "" when none was linked.
+   * Set by scripts/build-locations.mjs; the parcel's facts are in parcels.json.
    */
   parcel: string;
+  /**
+   * How the parcel was linked: "address" (same house number and street),
+   * "number" (same house number on another street: a corner lot) or "nearest"
+   * (same street under a different number: apartments, a double). Absent when
+   * there is no parcel.
+   */
+  parcelLink?: "address" | "number" | "nearest";
   /** Account status. Uniformly "Active" in the current dataset. */
   status: string;
-  /** Prebuilt display label, e.g. "04313-001 (CLARK, ALISSA)". */
-  display: string;
   /**
    * Canonical street name (no house number) from the source spreadsheet's
    * StreetName column, assigned at build time by scripts/assign-streets.mjs.
    */
   streetName?: string;
+  /**
+   * True when this account's pin is not on its own address: either the nearest
+   * known house number on its street, or an old pin nobody has confirmed yet.
+   * Set by scripts/build-locations.mjs; absent means placed on the address.
+   */
+  approx?: boolean;
+  /** Why the rebuild sent this account to a person to look at; absent when it did not. */
+  review?: string;
+  /** What the county data shows about a review account (tools/review-notes.json). */
+  reviewNote?: string;
 }
 
 /**
@@ -37,8 +54,8 @@ export interface WaterLocation {
   lon: number;
   accounts: WaterAccount[];
   /**
-   * Jurisdiction the location physically sits in (e.g. "Girard",
-   * "Liberty Township", "Youngstown"), assigned at build time by
+   * Jurisdiction the location physically sits in (a city, village or
+   * township name), assigned at build time by
    * scripts/assign-jurisdictions.mjs via point-in-polygon. May be undefined
    * if the assignment script hasn't been run.
    */
@@ -53,7 +70,9 @@ export interface WaterLocation {
    * locations have two. The street filter matches any of these.
    */
   streetNames?: string[];
+  /** True when any account here has an approximate pin (see WaterAccount.approx). */
+  approx?: boolean;
 }
 
-/** The home jurisdiction; accounts outside it are Girard serving beyond its limits. */
-export const HOME_JURISDICTION = "McDonald";
+/** The home jurisdiction (src/config/water.ts); accounts outside it are served beyond its limits. */
+export const HOME_JURISDICTION: string = WATER.place;

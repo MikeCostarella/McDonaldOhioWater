@@ -1,3 +1,4 @@
+import { WATER } from "./config/water";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import type { WaterLocation } from "./types/account";
@@ -9,26 +10,34 @@ import {
   jurisdictionCounts,
   streetCounts,
 } from "./data/loadLocations";
-import { findLocation } from "./data/search";
+import { findAllLocations } from "./data/search";
+import { loadParcels, type ParcelIndex } from "./data/parcels";
 import { filterLocations } from "./data/filterLocations";
 import WaterMap, { MAP_CENTER, MAP_ZOOM } from "./components/WaterMap";
 import AccountDialog from "./components/AccountDialog";
 import AccountTable from "./components/AccountTable";
 import MultiSelectFilter from "./components/MultiSelectFilter";
 import MainMenu from "./components/MainMenu";
+import JurisdictionSummary from "./components/JurisdictionSummary";
 import { useBaseMap } from "./vendor/basemaps/useBaseMap";
-import type { AppView } from "./components/MainMenu";
+import { TABS, parseHash, routeHash, type AppView, type Route } from "./routes";
+import ReportsView from "./components/ReportsView";
 import Legend from "./components/Legend";
 import BuildStamp from "./components/BuildStamp";
-import HelpDialog from "./components/HelpDialog";
+import { HelpProvider } from "./vendor/help/HelpContext";
+import HelpDrawer from "./vendor/help/HelpDrawer";
+import HelpButton from "./vendor/help/HelpButton";
+import { buildHelpTopics } from "./help/topics";
 
 /**
- * Phase 3 in progress. Base map + markers + click dialog + search are live;
- * the legend lands in the next slice.
+ * App shell: header + menu, stats, search and filters, the view tabs
+ * (Map / Accounts List / Jurisdiction Summary, each reachable by URL as
+ * #/view/<tab>), the detail dialog and the help pane.
  */
 export default function App() {
   const [locations, setLocations] = useState<WaterLocation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [parcels, setParcels] = useState<ParcelIndex>({});
   const [selected, setSelected] = useState<WaterLocation | null>(null);
   const [query, setQuery] = useState("");
   const [noResult, setNoResult] = useState(false);
@@ -40,15 +49,47 @@ export default function App() {
   const [selectedStreets, setSelectedStreets] = useState<Set<string> | null>(
     null,
   );
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [view, setView] = useState<AppView>("map");
+  // The tab on screen lives in the address (#/view/<tab>), not only in state,
+  // so a link opens on its tab and Back/Forward move between tabs.
+  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const view = route.view;
+  useEffect(() => {
+    const onHash = () => setRoute(parseHash(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const setView = useCallback((next: AppView) => {
+    setRoute((r) => {
+      const to = { ...r, view: next, query: next === "reports" ? r.query : "" };
+      const hash = routeHash(to);
+      if (window.location.hash !== hash) window.location.hash = hash;
+      return to;
+    });
+  }, []);
+  // From a report row: go to the map, fly to the pin and open its details.
+  const showOnMap = useCallback(
+    (loc: WaterLocation) => {
+      setView("map");
+      window.setTimeout(() => {
+        mapRef.current?.invalidateSize();
+        mapRef.current?.flyTo([loc.lat, loc.lon], 18, { animate: true, duration: 1 });
+        window.setTimeout(() => setSelected(loc), 900);
+      }, 60);
+    },
+    [setView],
+  );
   const [baseMap, setBaseMap] = useBaseMap();
+  // Phones: the Jurisdiction and Street filters fold behind a Filters button
+  // (the fleet's folded-filters pattern) so the map keeps most of the screen.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const mapRef = useRef<LeafletMap | null>(null);
 
   useEffect(() => {
     loadLocations()
       .then(setLocations)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    // Parcel facts are an extra: the map works without them.
+    loadParcels().then(setParcels);
   }, []);
 
   const onMapReady = useCallback((map: LeafletMap) => {
@@ -57,12 +98,43 @@ export default function App() {
 
   const doSearch = useCallback(() => {
     setNoResult(false);
-    const found = findLocation(locations ?? [], query);
-    if (found && mapRef.current) {
-      mapRef.current.flyTo([found.lat, found.lon], 17, { animate: true, duration: 1 });
-      window.setTimeout(() => setSelected(found), 800);
-    } else if (query.trim()) {
+    const q = query.trim();
+    if (!q) return;
+    const hits = findAllLocations(locations ?? [], q);
+    const map = mapRef.current;
+
+    if (hits.length === 0) {
       setNoResult(true);
+      return;
+    }
+
+    if (hits.length === 1) {
+      // A single hit — zoom to it and open its details.
+      const f = hits[0];
+      if (map) map.flyTo([f.lat, f.lon], 17, { animate: true, duration: 1 });
+      window.setTimeout(() => setSelected(f), 800);
+      return;
+    }
+
+    // Multiple hits — frame them all rather than jumping to one arbitrary match.
+    let minLat = Infinity,
+      minLon = Infinity,
+      maxLat = -Infinity,
+      maxLon = -Infinity;
+    for (const p of hits) {
+      if (p.lat < minLat) minLat = p.lat;
+      if (p.lat > maxLat) maxLat = p.lat;
+      if (p.lon < minLon) minLon = p.lon;
+      if (p.lon > maxLon) maxLon = p.lon;
+    }
+    if (map) {
+      map.flyToBounds(
+        [
+          [minLat, minLon],
+          [maxLat, maxLon],
+        ],
+        { padding: [60, 60], maxZoom: 16, animate: true, duration: 1 },
+      );
     }
   }, [locations, query]);
 
@@ -110,8 +182,8 @@ export default function App() {
     }
   }, [streetOptions, selectedStreets]);
 
-  // The active filter selections, shared by the map and the list so both show
-  // exactly the same set.
+  // The active filter selections, guarded exactly as they are for the map so
+  // the list view shows precisely the same set the markers do.
   const activeJur = hasJurisdictions ? selectedJur ?? undefined : undefined;
   const activeStreets = hasStreets ? selectedStreets ?? undefined : undefined;
 
@@ -131,26 +203,56 @@ export default function App() {
     }
   }, [view]);
 
+  // How many of the two filters are narrowing the list (shown on the phone's Filters button).
+  const filtersOn =
+    (selectedJur && selectedJur.size < jurOptions.length ? 1 : 0) +
+    (selectedStreets && selectedStreets.size < streetOptions.length ? 1 : 0);
+
+  // True once the pins have been rebuilt from county data (scripts/build-locations.mjs):
+  // those builds mark accounts with a parcel link or an approximate flag. Until
+  // then there is nothing for the Reports tab to list, so it stays hidden.
+  const rebuilt = useMemo(
+    () => (locations ?? []).some((l) => l.accounts.some((a) => a.parcelLink !== undefined || a.approx || a.review)),
+    [locations],
+  );
+  const tabs = useMemo(() => TABS.filter((t) => t.id !== "reports" || rebuilt), [rebuilt]);
+  // A link to a report in an app that has none yet opens the map.
+  const shown: AppView = view === "reports" && locations && !rebuilt ? "map" : view;
+
+  // Help topics quote the live counts, so build them from the loaded data.
+  const helpTopics = useMemo(
+    () =>
+      buildHelpTopics({
+        locations: locCount,
+        accounts: acctCount,
+        outside: outsideCount,
+        approx: (locations ?? []).reduce((t, l) => t + l.accounts.filter((a) => a.approx).length, 0),
+        rebuilt,
+        hasParcels: Object.keys(parcels).length > 0,
+      }),
+    [locations, locCount, acctCount, outsideCount, rebuilt, parcels],
+  );
+
   return (
-    <>
+    <HelpProvider topics={helpTopics} title={`Help: ${WATER.title}`}>
       <div id="header">
         <div className="header-left">
-          <MainMenu view={view} onViewChange={setView} baseMap={baseMap} onSetBaseMap={setBaseMap} />
+          <MainMenu
+            view={shown}
+            tabs={tabs}
+            onViewChange={setView}
+            baseMap={baseMap}
+            onSetBaseMap={setBaseMap}
+            boundaryVisible={boundaryVisible}
+            onToggleBoundary={toggleBoundary}
+          />
           <div className="title-block">
-            <h1>&#128204; McDonald Ohio Water Accounts Map</h1>
+            <h1>&#128204; {WATER.title}</h1>
             <p>Interactive mapping of municipal water service accounts</p>
           </div>
         </div>
         <div className="meta">
-          <button
-            id="help-btn"
-            type="button"
-            aria-label="Help"
-            title="Help"
-            onClick={() => setHelpOpen(true)}
-          >
-            ?
-          </button>
+          <HelpButton tone="dark" size="md" label="Help (press ?)" />
           <span className="meta-credit">
             <span>Created by:</span> Mike Costarella
           </span>
@@ -165,15 +267,17 @@ export default function App() {
         ) : (
           <>
             <div className="stat">
-              Total Locations: <b>{locCount.toLocaleString()}</b>
+              <span className="label-full">Total Locations:</span>
+              <span className="label-short">Locations:</span> <b>{locCount.toLocaleString()}</b>
             </div>
             <div className="stat">
-              Total Accounts: <b>{acctCount.toLocaleString()}</b>
+              <span className="label-full">Total Accounts:</span>
+              <span className="label-short">Accounts:</span> <b>{acctCount.toLocaleString()}</b>
             </div>
             {hasJurisdictions && (
               <div className="stat">
-                <span className="label-full">Outside McDonald limits:</span>
-                <span className="label-short">Outside McDonald:</span>{" "}
+                <span className="label-full">Outside {WATER.place} limits:</span>
+                <span className="label-short">Outside {WATER.place}:</span>{" "}
                 <b style={{ color: "#E040FB" }}>
                   {outsideCount.toLocaleString()}
                 </b>
@@ -196,11 +300,23 @@ export default function App() {
             if (e.key === "Enter") doSearch();
           }}
         />
-        <button onClick={doSearch}>&#128269; Search</button>
-        <button className="clear" onClick={clearSearch}>
+        <button onClick={doSearch} title="Find this account number or address" aria-label="Search">
+          &#128269;<span className="btn-text"> Search</span>
+        </button>
+        <button className="clear" onClick={clearSearch} title="Clear the search and return the map to its starting view">
           Clear
         </button>
+        <button
+          type="button"
+          className={`filter-toggle${filtersOpen ? " open" : ""}`}
+          aria-expanded={filtersOpen}
+          title={filtersOpen ? "Fold the Jurisdiction and Street filters away" : "Show the Jurisdiction and Street filters"}
+          onClick={() => setFiltersOpen((o) => !o)}
+        >
+          Filters{filtersOn ? ` (${filtersOn})` : ""} <span className="filter-chevron" aria-hidden="true">&#9656;</span>
+        </button>
         {noResult && <span className="search-msg">No accounts found matching: {query}</span>}
+        <div className={`filter-fold${filtersOpen ? " open" : ""}`}>
         {hasJurisdictions && selectedJur && (
           <MultiSelectFilter
             label="Jurisdiction"
@@ -220,9 +336,26 @@ export default function App() {
             searchable
           />
         )}
+        </div>
       </div>
 
-      <div id="map-wrap" className={view === "list" ? "hidden" : undefined}>
+      <nav className="tabs" role="tablist" aria-label="Views">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={shown === t.id}
+            className={shown === t.id ? "active" : ""}
+            title={t.hint}
+            onClick={() => setView(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <div id="map-wrap" className={shown !== "map" ? "hidden" : undefined}>
         <WaterMap
           baseMap={baseMap}
           locations={locations ?? []}
@@ -232,10 +365,10 @@ export default function App() {
           selectedJurisdictions={activeJur}
           selectedStreets={activeStreets}
         />
-        <Legend boundaryVisible={boundaryVisible} onToggleBoundary={toggleBoundary} />
+        <Legend boundaryVisible={boundaryVisible} onToggleBoundary={toggleBoundary} showApprox={rebuilt} />
       </div>
 
-      {view === "list" && (
+      {shown === "list" && (
         <AccountTable
           locations={filtered}
           query={query}
@@ -243,11 +376,17 @@ export default function App() {
         />
       )}
 
-      <AccountDialog location={selected} onClose={() => setSelected(null)} />
+      {shown === "summary" && <JurisdictionSummary locations={filtered} />}
 
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {shown === "reports" && (
+        <ReportsView locations={locations ?? []} report={route.report} query={route.query} onShowOnMap={showOnMap} />
+      )}
+
+      <AccountDialog location={selected} parcels={parcels} onClose={() => setSelected(null)} />
+
+      <HelpDrawer />
 
       <BuildStamp />
-    </>
+    </HelpProvider>
   );
 }

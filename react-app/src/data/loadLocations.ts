@@ -9,7 +9,7 @@ import type { WaterLocation } from "../types/account";
  * we deliberately keep it out of the JS bundle).
  */
 export async function loadLocations(): Promise<WaterLocation[]> {
-  // import.meta.env.BASE_URL resolves to the Vite `base` ("/GirardOhioWater/"),
+  // import.meta.env.BASE_URL resolves to the Vite `base` ("/<RepoName>/"),
   // so the fetch path is correct on GitHub Pages and in local dev alike.
   const url = `${import.meta.env.BASE_URL}data/locations.json`;
 
@@ -46,8 +46,8 @@ export function countAccounts(locations: WaterLocation[]): number {
 }
 
 /**
- * Count of accounts whose location is OUTSIDE the home jurisdiction (Girard) —
- * i.e. Girard water service extended beyond city limits. Locations without a
+ * Count of accounts whose location is OUTSIDE the home jurisdiction —
+ * i.e. water service extended beyond its limits. Locations without a
  * jurisdiction (script not yet run) are not counted as outside.
  */
 export function countOutsideAccounts(

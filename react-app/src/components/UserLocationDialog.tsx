@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import CopyCoordsButton from "./CopyCoordsButton";
 
 export interface UserLocationDetail {
   lat: number;
@@ -66,6 +67,9 @@ export default function UserLocationDialog({ detail, onClose }: UserLocationDial
               ) : (
                 detail.jurisdiction
               )}
+            </div>
+            <div className="btn-row">
+              <CopyCoordsButton lat={detail.lat} lon={detail.lon} />
             </div>
           </div>
         </div>

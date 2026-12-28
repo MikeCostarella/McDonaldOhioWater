@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { WATER } from "../config/water";
 import { MapContainer } from "react-leaflet";
 import BaseMapLayers from "../vendor/basemaps/BaseMapLayers";
 import type { BaseMapId, TileSpec } from "../vendor/basemaps/basemaps";
@@ -21,10 +22,10 @@ const OSM_STREETS: TileSpec = {
 };
 
 // Map defaults ported verbatim from the prototype's L.map(...) init.
-export const MAP_CENTER: [number, number] = [41.15972472901409, -80.72895425690142];
-export const MAP_ZOOM = 14;
+export const MAP_CENTER: [number, number] = WATER.mapCenter;
+export const MAP_ZOOM: number = WATER.mapZoom;
 
-/** [[minLat, minLon], [maxLat, maxLon]] — the bounding box of all locations. */
+/** [[minLat, minLon], [maxLat, maxLon]]: the bounding box of all locations. */
 export type DataBounds = [[number, number], [number, number]];
 
 interface WaterMapProps {
@@ -52,8 +53,8 @@ export default function WaterMap({
   selectedJurisdictions,
   selectedStreets,
 }: WaterMapProps) {
-  // Bounding box of every service location, handed to the geolocation control
-  // so it can frame the whole McDonald service area when the user is outside it.
+  // Bounding box of every service location, handed to the locate button so it
+  // can frame the whole service area when the user is standing outside it.
   const dataBounds = useMemo<DataBounds | null>(() => {
     if (!locations.length) return null;
     let minLat = Infinity,

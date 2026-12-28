@@ -20,14 +20,16 @@ McDonald's water system reaches well beyond the village limits. A point-in-polyg
 
 ## Features
 
-- **Density markers** — one circle per location, colored and sized by account count, clustered at lower zooms (clustering disables at zoom 17)
-- **Search** — by account number or street address, flying to and opening the matched location
+- **Density markers** — one circle per location, colored and sized by account count, clustered at lower zooms; clicking a cluster zooms in, and clustering stops at zoom 16 so street names stay readable
+- **Search** — by account number or street address, flying to and opening the matched location (customer names are not in the published data, so there is no name search)
 - **Jurisdiction filter** — multi-select dropdown with per-jurisdiction location counts
 - **Street filter** — multi-select dropdown over 76 canonical street names, with an in-panel search box; combines with the jurisdiction filter (AND)
 - **Account details** — click any marker for its accounts, with Google Maps and Directions links
-- **Geolocation** — a pulsing "you are here" marker; clicking it opens a dialog showing accuracy, coordinates, and the jurisdiction you're standing in (computed live by point-in-polygon)
+- **Geolocation** — only when you press the locate button: a pulsing "you are here" marker, framing you and the service area together when you are outside it; clicking the marker shows accuracy, coordinates, and the jurisdiction you're standing in
 - **Boundary overlays** — municipal (dashed amber) and township (solid blue-gray) outlines, toggled from the legend
 - **PWA** — installable, with cached map tiles and app shell for offline use; footer shows the deploy timestamp
+- **Tabs with their own addresses** — Map, List and By jurisdiction (`#/view/map`, `#/view/list`, `#/view/summary`), a fleet accordion menu, and a Help pane
+- **Link preview** — Open Graph tags and `og-image.png` (redraw with `python tools\make-og-image.py`)
 - **Mobile responsive** — controls wrap below 640px, the legend starts collapsed, and dialogs/dropdowns stay within the viewport
 
 ## Tech stack
@@ -74,3 +76,7 @@ Map tiles © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributo
 ---
 
 *Created by Mike Costarella · [mikecostarella.github.io](https://mikecostarella.github.io)*
+
+## Privacy
+
+The published data file (`react-app/public/data/locations.json`) carries account numbers, service addresses and map positions only: no customer names, phone numbers or balances. The account export in `Data/` is private source material and this repository stays private. See `CLAUDE.md`.

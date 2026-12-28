@@ -1,8 +1,9 @@
 import type { WaterLocation } from "../types/account";
 
 /**
- * Street names for a location (handles corner locations that sit on two
- * streets). A location matches the street filter if ANY of these is selected.
+ * Street names for a location (handles the ~18 corner locations that sit on
+ * two streets). A location matches the street filter if ANY of these is
+ * selected.
  */
 export function streetsOf(loc: WaterLocation): string[] {
   if (loc.streetNames && loc.streetNames.length) return loc.streetNames;
