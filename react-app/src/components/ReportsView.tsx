@@ -2,12 +2,15 @@ import { useMemo, useState } from "react";
 import type { WaterAccount, WaterLocation } from "../types/account";
 import { REPORTS, routeHash, withoutSort, type ReportId } from "../routes";
 import type { UnplacedAccount } from "../data/unplaced";
+import NarrowedNote, { type Narrowing } from "./NarrowedNote";
 import { queryLink, readSort, writeSort, type SortDir } from "../lib/reportLinks";
 
 interface ReportsViewProps {
   locations: WaterLocation[];
-  /** The search box's text: rows are narrowed to it, as the Accounts List is. */
-  search: string;
+  /** Every location, whatever the filters say: for "showing 13 of 241". */
+  allLocations: WaterLocation[];
+  /** The search and filters now on, and the way to turn them off. Rows are narrowed to the search, as the Accounts List is. */
+  narrowing: Narrowing;
   /** Accounts with no pin at all (unplaced.json); the "Not on the map" report shows only when there are some. */
   unplaced: UnplacedAccount[];
   report: ReportId;
@@ -57,7 +60,8 @@ function compare(a: string, b: string): number {
  * the sort is in the address (?sortedby=<column>&dir=up|down), the sorted column
  * is marked and named in words, and Copy link hands out a link with no "#".
  */
-export default function ReportsView({ locations, search, unplaced, report, query, onShowOnMap }: ReportsViewProps) {
+export default function ReportsView({ locations, allLocations, narrowing, unplaced, report, query, onShowOnMap }: ReportsViewProps) {
+  const search = narrowing.search;
   // "Not on the map" is offered only when the data has such accounts; a link to it otherwise opens the first report.
   const reports = REPORTS.filter((r) => r.id !== "unplaced" || unplaced.length > 0);
   const def = reports.find((r) => r.id === report) ?? reports[0];
@@ -91,6 +95,14 @@ export default function ReportsView({ locations, search, unplaced, report, query
     // The report's own order: by address, house numbers as numbers.
     return rows.sort((x, y) => compare(x.address, y.address));
   }, [locations, unplaced, search, def.id]);
+
+  // How long the report is with nothing narrowing it.
+  const fullCount = useMemo(() => {
+    if (def.id === "unplaced") return unplaced.length;
+    let n = 0;
+    for (const loc of allLocations) for (const a of loc.accounts) if (def.id === "review" ? !!a.review : !!a.approx && !a.review) n += 1;
+    return n;
+  }, [allLocations, unplaced, def.id]);
 
   // The sort the link asks for. A column this report does not have means the report's own order.
   const asked = readSort(new URLSearchParams(query));
@@ -154,10 +166,14 @@ export default function ReportsView({ locations, search, unplaced, report, query
       </div>
       <div className="table-caption">
         <b>
-          {def.label}: {rows.length.toLocaleString()} {rows.length === 1 ? "account" : "accounts"}.
+          {def.label}: {rows.length.toLocaleString()}
+          {rows.length < fullCount ? ` of ${fullCount.toLocaleString()}` : ""} {rows.length === 1 && rows.length === fullCount ? "account" : "accounts"}.
         </b>{" "}
         {def.blurb}
       </div>
+      {rows.length < fullCount && (
+        <NarrowedNote narrowing={narrowing} showing={rows.length} of={fullCount} noun="accounts" withFilters={def.id !== "unplaced"} />
+      )}
       <p className="sort-note" role="status">
         {sortCol ? (
           <>

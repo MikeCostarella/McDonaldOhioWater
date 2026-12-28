@@ -247,6 +247,23 @@ export default function App() {
     }
   }, [arrived, locations, selected, query, selectedJur, selectedStreets, jurOptions, streetOptions, route.view, route.report, route.query]);
 
+  // What is narrowing the lists, in words, for the note above the Accounts List and the reports.
+  const narrowing = useMemo(() => {
+    const filters: string[] = [];
+    if (selectedJur && selectedJur.size < jurOptions.length) filters.push(`the Jurisdiction filter (${selectedJur.size} of ${jurOptions.length} ticked)`);
+    if (selectedStreets && selectedStreets.size < streetOptions.length) filters.push(`the Street filter (${selectedStreets.size} of ${streetOptions.length} ticked)`);
+    return {
+      search: query.trim(),
+      filters,
+      showAll: () => {
+        setQuery("");
+        setNoResult(false);
+        setSelectedJur(new Set(jurOptions.map((o) => o.name)));
+        setSelectedStreets(new Set(streetOptions.map((o) => o.name)));
+      },
+    };
+  }, [query, selectedJur, selectedStreets, jurOptions, streetOptions]);
+
   // The address already carries the tab, search and filters; this is for phones and the
   // installed app, where there is no address bar to copy from.
   const copyLink = useCallback(() => {
@@ -462,6 +479,8 @@ export default function App() {
         <AccountTable
           locations={filtered}
           query={query}
+          allCount={acctCount}
+          narrowing={narrowing}
           onSelect={setSelected}
         />
       )}
@@ -469,7 +488,7 @@ export default function App() {
       {shown === "summary" && <JurisdictionSummary locations={filtered} />}
 
       {shown === "reports" && (
-        <ReportsView locations={filtered} search={query} unplaced={unplaced} report={route.report} query={route.query} onShowOnMap={showOnMap} />
+        <ReportsView locations={filtered} allLocations={locations ?? []} narrowing={narrowing} unplaced={unplaced} report={route.report} query={route.query} onShowOnMap={showOnMap} />
       )}
 
       <AccountDialog location={selected} parcels={parcels} onClose={() => setSelected(null)} />

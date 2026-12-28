@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
 import type { WaterLocation } from "../types/account";
 import { HOME_JURISDICTION } from "../types/account";
+import NarrowedNote, { type Narrowing } from "./NarrowedNote";
 
 interface AccountTableProps {
   /** Already filtered by jurisdiction/street (same set the map shows). */
   locations: WaterLocation[];
   /** Free-text search; filters rows by account # or address (case-insensitive). */
   query?: string;
+  /** How many accounts the app has in all, and what is narrowing the list now. */
+  allCount?: number;
+  narrowing?: Narrowing;
   /** Open the detail dialog for the clicked account's location. */
   onSelect: (loc: WaterLocation) => void;
 }
@@ -64,6 +68,8 @@ interface Row {
 export default function AccountTable({
   locations,
   query = "",
+  allCount,
+  narrowing,
   onSelect,
 }: AccountTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("acct");
@@ -131,6 +137,9 @@ export default function AccountTable({
 
   return (
     <div id="account-table-wrap">
+      {narrowing && allCount !== undefined && total < allCount && (
+        <NarrowedNote narrowing={narrowing} showing={total} of={allCount} noun="accounts" />
+      )}
       <div className="table-caption">
         {total === 0 ? (
           "No accounts match the current filters."

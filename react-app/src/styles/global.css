@@ -525,6 +525,16 @@ a.menu-item { text-decoration: none; box-sizing: border-box; }
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-stats);
 }
+/* "Showing 0 of 241 accounts, narrowed by the search ...": must not be missed. */
+.narrowed-note {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 0.85em;
+  color: #ffd54f;
+  background: rgba(255, 213, 79, 0.08);
+  border-left: 3px solid #ffd54f;
+}
+.narrowed-note b { color: #ffe082; }
 .link-button {
   border: none;
   background: none;
