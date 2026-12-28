@@ -35,6 +35,12 @@ export function findAllLocations(
 ): WaterLocation[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  // A whole account number or a whole address is one answer, not every account that
+  // contains it ("Hubbard-1" is not also Hubbard-10 through Hubbard-1999).
+  const exact = locations.filter((loc) =>
+    loc.accounts.some((a) => a.acct.toLowerCase() === q || a.street.toLowerCase() === q),
+  );
+  if (exact.length) return exact;
   return locations.filter((loc) =>
     loc.accounts.some(
       (a) =>

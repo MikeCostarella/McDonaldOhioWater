@@ -1,12 +1,12 @@
 // URL routes (fleet standard): every tab and report is reachable by URL.
 //   #/view/map   #/view/list   #/view/summary   #/view/reports
-//   #/report/review   #/report/approximate
+//   #/report/review   #/report/approximate   #/report/unplaced
 //   A report's sort follows as a query: #/report/review?sortedby=address&dir=up
 // Ported from OhioLearningInstitutions/src/routes.ts. Copy link hands out the
 // same address with no "#" in it (src/lib/reportLinks.ts).
 
 export type AppView = "map" | "list" | "summary" | "reports";
-export type ReportId = "review" | "approximate";
+export type ReportId = "review" | "approximate" | "unplaced";
 
 export interface Route {
   view: AppView;
@@ -33,7 +33,13 @@ export const REPORTS: { id: ReportId; label: string; blurb: string }[] = [
     id: "approximate",
     label: "Approximate pins",
     blurb:
-      "Accounts whose address is not in the county's address data. Each is pinned on the nearest known house number on its own street, so the pin is close but not exact. Click a row to see it on the map. The filters above do not narrow this list.",
+      "Accounts whose address is not in the county's address data. Each is pinned on the nearest known house number on its own street, or on the site it belongs to, so the pin is close but not exact. Click a row to see it on the map. The filters above do not narrow this list.",
+  },
+  {
+    id: "unplaced",
+    label: "Not on the map",
+    blurb:
+      "Accounts in the supplier's list that could not be put on the map at all: nothing in the county's address data matches the address as written. They are not counted in the totals above. The filters above do not narrow this list.",
   },
 ];
 

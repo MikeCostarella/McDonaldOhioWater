@@ -174,7 +174,8 @@ export function buildHelpTopics(counts: {
             <b>Accounts to review</b> lists the accounts the rebuild could not place with confidence. Each row gives
             the account, its address, the jurisdiction of its current pin, the issue, and what the county's address
             data shows. <b>Approximate pins</b> lists the accounts pinned on the nearest known house number on their
-            street.
+            street. Where the supplier's list has accounts that could not be put on the map at all, a third report,{" "}
+            <b>Not on the map</b>, lists them; they are not counted in the totals.
           </p>
           <p>
             Click a heading to sort by it and again to turn it around; the line above the table says the order in

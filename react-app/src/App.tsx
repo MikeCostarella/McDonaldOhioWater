@@ -12,6 +12,7 @@ import {
 } from "./data/loadLocations";
 import { findAllLocations } from "./data/search";
 import { loadParcels, type ParcelIndex } from "./data/parcels";
+import { loadUnplaced, type UnplacedAccount } from "./data/unplaced";
 import { filterLocations } from "./data/filterLocations";
 import WaterMap, { MAP_CENTER, MAP_ZOOM } from "./components/WaterMap";
 import AccountDialog from "./components/AccountDialog";
@@ -38,6 +39,7 @@ export default function App() {
   const [locations, setLocations] = useState<WaterLocation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [parcels, setParcels] = useState<ParcelIndex>({});
+  const [unplaced, setUnplaced] = useState<UnplacedAccount[]>([]);
   const [selected, setSelected] = useState<WaterLocation | null>(null);
   const [query, setQuery] = useState("");
   const [noResult, setNoResult] = useState(false);
@@ -90,6 +92,7 @@ export default function App() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     // Parcel facts are an extra: the map works without them.
     loadParcels().then(setParcels);
+    loadUnplaced().then(setUnplaced);
   }, []);
 
   const onMapReady = useCallback((map: LeafletMap) => {
@@ -383,7 +386,7 @@ export default function App() {
       {shown === "summary" && <JurisdictionSummary locations={filtered} />}
 
       {shown === "reports" && (
-        <ReportsView locations={locations ?? []} report={route.report} query={route.query} onShowOnMap={showOnMap} />
+        <ReportsView locations={locations ?? []} unplaced={unplaced} report={route.report} query={route.query} onShowOnMap={showOnMap} />
       )}
 
       <AccountDialog location={selected} parcels={parcels} onClose={() => setSelected(null)} />

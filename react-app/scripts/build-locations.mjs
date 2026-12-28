@@ -7,8 +7,8 @@
  * react-app/public/data/locations.json.
  *
  *   PowerShell:
- *   cd C:\projects\McDonaldOhioWater\react-app; node scripts/build-locations.mjs            # report only
- *   cd C:\projects\McDonaldOhioWater\react-app; node scripts/build-locations.mjs --apply    # write locations.json
+ *   cd C:\projects\<Repo>\react-app; node scripts/build-locations.mjs            # report only
+ *   cd C:\projects\<Repo>\react-app; node scripts/build-locations.mjs --apply    # write locations.json
  *
  * Reads
  *   scripts/water-settings.mjs                               this water system's settings (home, service
@@ -88,8 +88,10 @@ if (!xlsxName) { console.error(`No account export matching ${SETTINGS.exportPatt
 const book = XLSX.readFile(join(dataDir, xlsxName));
 const sheet = book.Sheets[book.SheetNames[0]];
 // Only the columns named in the settings are read. Name columns are never touched.
+// (A settings function sees the whole row; it must not read a name column either.)
 const C = SETTINGS.columns;
-const col = (r, name) => (name ? str(r[name]) : "");
+// A column is named by its header, or worked out from the row by a function (two columns joined, a constant).
+const col = (r, name) => (typeof name === "function" ? str(name(r)) : name ? str(r[name]) : "");
 const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" }).map((r) => ({
   AccountNumber: col(r, C.account),
   "SERVICE LOCATION": col(r, C.location),
@@ -194,6 +196,11 @@ const LOOSE = new Set(["parcel", "prefix", "street"]);
 // ----------------------------------------------------------------- match ---
 const tierOrder = (t) => (t === TIER.NONE ? 99 : t);
 const OWN_ZIP_TIERS = new Set([TIER.EXACT, TIER.QUADRANT, TIER.NO_TYPE].filter((t) => t !== undefined));
+/** Tiers that found the account's own house number on the street. */
+const HOUSE_TIERS = OWN_ZIP_TIERS;
+/** Optional settings: fallback street names and sites (see water-settings.mjs). */
+const STREET_FALLBACKS = SETTINGS.streetFallbacks ?? {};
+const SITES = SETTINGS.sites ?? [];
 function place(street, zip) {
   let best = null;
   // The row's own ZIP first, then the rest in their set order.
@@ -220,10 +227,22 @@ for (const r of rows) {
   const fix = fixes.get(acct);
   let method = "none", lat = null, lon = null, parcelId = "";
 
+  // A "site" is one place the export lists by unit, not by street address (a mall's stores):
+  // every account on it goes on the site's own pin, marked approximate.
+  const site = fix ? null : SITES.find((s) => s.match.test(r["SERVICE LOCATION"]));
   if (fix && fix.lat && fix.lon) {
     method = "manual"; lat = fix.lat; lon = fix.lon;
+  } else if (site) {
+    method = "site"; lat = site.lat; lon = site.lon;
   } else {
-    const m = place(fix?.address || `${number} ${STREET_ALIASES[streetName] ?? streetName}`, r.ZipCode);
+    let m = place(fix?.address || `${number} ${STREET_ALIASES[streetName] ?? streetName}`, r.ZipCode);
+    // A fallback name is tried only when the street as written gives no house-number match:
+    // the export's name is a real street elsewhere, so it must not be replaced outright.
+    const other = fix ? null : STREET_FALLBACKS[streetName];
+    if (other && !(m && HOUSE_TIERS.has(m.tier))) {
+      const m2 = place(`${number} ${other}`, r.ZipCode);
+      if (m2 && HOUSE_TIERS.has(m2.tier)) m = m2;
+    }
     if (m) { method = TIER_NAMES[m.tier]; lat = m.lat; lon = m.lon; parcelId = m.parcelId ?? ""; }
   }
 
@@ -236,7 +255,7 @@ for (const r of rows) {
   const HOW = { exact: "an exact address", quadrant: "an address", noType: "an address with a different street type", addressElsewhere: "an address", parcel: "a parcel address", prefix: "a similar street name", voter: "a voter address", street: "the nearest house number on the street" };
   let reason = "";
   if (method === "none") reason = "Not found in the county's address points or parcels.";
-  else if (method !== "manual") {
+  else if (method !== "manual" && method !== "site") {
     const j = jurisdictions.locate(lat, lon) ?? "Outside mapped area";
     const far = old ? metres(lat, lon, old.lat, old.lon) : 0;
     if (!EXPECTED.has(j)) reason = `The only match (${HOW[method] ?? method}) is in ${j}, which ${HOME} water is not expected to serve.`;
@@ -249,7 +268,7 @@ for (const r of rows) {
     status = "review";
     method = method === "none" ? "none" : `${method} (not used)`;
     lat = old?.lat ?? null; lon = old?.lon ?? null; parcelId = "";
-  } else status = method === "street" ? "approximate" : "placed";
+  } else status = method === "street" || method === "site" ? "approximate" : "placed";
 
   const jurisdiction = lat == null ? "" : jurisdictions.locate(lat, lon) ?? "Outside mapped area";
   const post = lat == null || status === "review" ? null : nearestPoint(lat, lon);
@@ -267,6 +286,7 @@ for (const r of rows) {
     lat, lon, method, placeStatus: status, reason, jurisdiction,
     // The county address point under an approximate pin, for the note the app shows.
     nearAddress: status === "approximate" ? post?.a ?? "" : "",
+    siteNote: site?.note ?? "",
     oldLat: old?.lat ?? null, oldLon: old?.lon ?? null, oldJurisdiction: old?.jurisdiction ?? "",
     moved: old && lat != null ? Math.round(metres(lat, lon, old.lat, old.lon)) : null,
   });
@@ -369,7 +389,7 @@ for (const a of out) {
   // Try the street as the city wrote it and as the county's address points spell it; the parcel file uses either.
   const wanted = {
     number: houseNumber(a.street),
-    keys: [streetKey(wordsOf(a.streetName)), streetKey(wordsOf(STREET_ALIASES[a.streetName] ?? a.streetName))],
+    keys: [a.streetName, STREET_ALIASES[a.streetName], STREET_FALLBACKS[a.streetName]].filter(Boolean).map((n) => streetKey(wordsOf(n))),
   };
   const link = linkParcel(a, wanted);
   a.parcelRule = link.rule;
@@ -379,7 +399,8 @@ for (const a of out) {
   a.parcelMetres = link.p ? Math.round(link.d) : null;
   // For an approximate pin, say in plain words what the county's data lacks and where the pin was put.
   a.approxNote = "";
-  if (a.placeStatus === "approximate") {
+  if (a.siteNote) a.approxNote = a.siteNote;
+  else if (a.placeStatus === "approximate") {
     const nice = (t) => t.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bMc([a-z])/g, (_, c) => `Mc${c.toUpperCase()}`);
     const nearWords = wordsOf(a.nearAddress);
     const onSameStreet = a.nearAddress && wanted.keys.some((k) => sameStreet(streetKey(nearWords), k));
@@ -542,11 +563,16 @@ const locations = [...locMap.values()].map((list) => {
   return loc;
 });
 const written = locations.reduce((t, l) => t + l.accounts.length, 0);
-if (written !== rows.length) { console.error(`Would write ${written} accounts but read ${rows.length}; nothing written.`); process.exit(1); }
+// Accounts with no pin at all (nothing matched and the first build never placed them) cannot go on
+// the map. They are written to unplaced.json so the app can list them in its "Not on the map" report.
+const unplaced = out.filter((a) => a.lat == null).map((a) => ({ acct: a.acct, street: a.street, city: a.city, state: a.state, zip: a.zip, reason: a.reason || "Not found in the county's address points or parcels." }));
+if (written + unplaced.length !== rows.length) { console.error(`Would write ${written} mapped and ${unplaced.length} unplaced accounts but read ${rows.length}; nothing written.`); process.exit(1); }
 if (/"(display|LastName|FirstName|name)"/i.test(JSON.stringify(locations[0]))) { console.error("A name field reached the output; nothing written."); process.exit(1); }
 writeFileSync(OUT, JSON.stringify(locations));
+writeFileSync(join(APP, "public", "data", "unplaced.json"), JSON.stringify(unplaced));
 // The linked parcels' facts, once each, keyed by parcel number. No owner names.
 const parcelsOut = Object.fromEntries([...distinctParcels].sort().map((n) => [n, parcelFacts.get(n)]));
 if (/"o"\s*:/.test(JSON.stringify(Object.values(parcelsOut)[0] ?? {}))) { console.error("An owner field reached parcels.json; not written."); process.exit(1); }
 writeFileSync(join(APP, "public", "data", "parcels.json"), JSON.stringify(parcelsOut));
 console.log(`\nWrote ${OUT}: ${locations.length.toLocaleString()} locations, ${written.toLocaleString()} accounts.`);
+console.log(`Wrote unplaced.json: ${unplaced.length.toLocaleString()} accounts with no pin (listed in the app's "Not on the map" report).`);

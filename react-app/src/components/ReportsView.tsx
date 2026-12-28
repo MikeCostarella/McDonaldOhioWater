@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
 import type { WaterAccount, WaterLocation } from "../types/account";
 import { REPORTS, routeHash, type ReportId } from "../routes";
+import type { UnplacedAccount } from "../data/unplaced";
 import { queryLink, readSort, writeSort, type SortDir } from "../lib/reportLinks";
 
 interface ReportsViewProps {
   locations: WaterLocation[];
+  /** Accounts with no pin at all (unplaced.json); the "Not on the map" report shows only when there are some. */
+  unplaced: UnplacedAccount[];
   report: ReportId;
   /** The sort part of the address (after "?"). The sort lives there, not in state. */
   query: string;
@@ -18,7 +21,8 @@ interface Row {
   jurisdiction: string;
   issue: string;
   note: string;
-  loc: WaterLocation;
+  /** The pin to show; absent for an account that is not on the map. */
+  loc?: WaterLocation;
 }
 
 interface Column {
@@ -51,12 +55,20 @@ function compare(a: string, b: string): number {
  * the sort is in the address (?sortedby=<column>&dir=up|down), the sorted column
  * is marked and named in words, and Copy link hands out a link with no "#".
  */
-export default function ReportsView({ locations, report, query, onShowOnMap }: ReportsViewProps) {
-  const def = REPORTS.find((r) => r.id === report) ?? REPORTS[0];
+export default function ReportsView({ locations, unplaced, report, query, onShowOnMap }: ReportsViewProps) {
+  // "Not on the map" is offered only when the data has such accounts; a link to it otherwise opens the first report.
+  const reports = REPORTS.filter((r) => r.id !== "unplaced" || unplaced.length > 0);
+  const def = reports.find((r) => r.id === report) ?? reports[0];
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
 
   const base = useMemo<Row[]>(() => {
     const rows: Row[] = [];
+    if (def.id === "unplaced") {
+      for (const a of unplaced) {
+        rows.push({ acct: a.acct, address: a.street, jurisdiction: "", issue: a.reason, note: "Not on the map: no pin could be set for this address." });
+      }
+      return rows.sort((x, y) => compare(x.address, y.address));
+    }
     const want = (a: WaterAccount) => (def.id === "review" ? !!a.review : !!a.approx && !a.review);
     for (const loc of locations) {
       for (const a of loc.accounts) {
@@ -73,7 +85,7 @@ export default function ReportsView({ locations, report, query, onShowOnMap }: R
     }
     // The report's own order: by address, house numbers as numbers.
     return rows.sort((x, y) => compare(x.address, y.address));
-  }, [locations, def.id]);
+  }, [locations, unplaced, def.id]);
 
   // The sort the link asks for. A column this report does not have means the report's own order.
   const asked = readSort(new URLSearchParams(query));
@@ -110,7 +122,7 @@ export default function ReportsView({ locations, report, query, onShowOnMap }: R
   return (
     <div id="account-table-wrap" className="reports-view">
       <div className="report-picker" role="tablist" aria-label="Reports">
-        {REPORTS.map((r) => (
+        {reports.map((r) => (
           <button
             key={r.id}
             type="button"
@@ -180,7 +192,12 @@ export default function ReportsView({ locations, report, query, onShowOnMap }: R
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.acct} title="Show this account on the map and open its details" onClick={() => onShowOnMap(r.loc)}>
+              <tr
+                key={r.acct}
+                className={r.loc ? undefined : "no-pin"}
+                title={r.loc ? "Show this account on the map and open its details" : "This account is not on the map"}
+                onClick={r.loc ? () => onShowOnMap(r.loc as WaterLocation) : undefined}
+              >
                 <td className="num" data-label="#">{i + 1}</td>
                 {COLUMNS.map((c) => (
                   <td key={c.key} data-label={c.label} className={`${c.key === "issue" || c.key === "note" ? "wrap" : ""}${sortCol?.key === c.key ? " sorted-col" : ""}`}>
