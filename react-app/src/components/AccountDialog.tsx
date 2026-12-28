@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { WaterLocation } from "../types/account";
 import { HOME_JURISDICTION } from "../types/account";
 import CopyCoordsButton from "./CopyCoordsButton";
+import CopyLinkButton from "./CopyLinkButton";
 import { dollars, landUseLabel, openParcelUrl, type ParcelIndex } from "../data/parcels";
 
 interface AccountDialogProps {
@@ -40,6 +41,12 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
     accts.length === 1 ? "Account Details" : `${accts.length} Accounts at this Location`;
   const outside =
     location.jurisdiction && location.jurisdiction !== HOME_JURISDICTION;
+  // Where every account on a pin carries the same note (a mall's units), it is said once at the
+  // top of the box and not on each of 144 cards.
+  const sharedNote =
+    accts.length > 1 && accts[0].approxNote && accts.every((a) => !a.review && a.approxNote === accts[0].approxNote)
+      ? accts[0].approxNote
+      : null;
 
   return (
     <div
@@ -61,6 +68,12 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
             {outside ? "⚑ " : ""}
             Jurisdiction: <b>{location.jurisdiction}</b>
             {outside ? ` (outside ${WATER.place} ${LIMITS})` : ""}
+          </div>
+        )}
+        {sharedNote && (
+          <div className="acct-approx dialog-shared-note">
+            &#8776; Approximate location, all {accts.length} accounts. {sharedNote} No county parcel is linked: the pin is not on
+            each account's own address.
           </div>
         )}
         <div id="dialog-body">
@@ -86,7 +99,7 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                   <span className="label">City/State:</span>
                   {a.city}, {a.state} {a.zip}
                 </div>
-                {a.approx && (
+                {a.approx && !sharedNote && (
                   <div
                     className="acct-approx"
                     title="This address is not in the county's address points, so the pin is on the nearest known house number on the same street, or on an earlier position nobody has confirmed. The jurisdiction shown follows the pin."
@@ -157,7 +170,7 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                     </div>
                   </div>
                 )}
-                {hasParcels && !a.parcel && (
+                {hasParcels && !a.parcel && !sharedNote && (
                   <div
                     className="parcel-note parcel-none"
                     title="An account is linked to a county parcel only when a parcel at the pin is recorded under the account's house number, or is plainly the same building. Otherwise no parcel is shown rather than a doubtful one."
@@ -195,6 +208,7 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                   >
                     &#128663; Get Directions
                   </a>
+                  <CopyLinkButton acct={a.acct} />
                 </div>
               </div>
             );

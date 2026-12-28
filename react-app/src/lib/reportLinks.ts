@@ -35,10 +35,10 @@
 // First app to use this file as it stands: OhioSchools (src/lib/reportLinks.ts).
 
 /** The "/name/value" segments this app's "#" address uses, in the order it writes them. EDIT PER APP. */
-export const PATH_KEYS: readonly string[] = ["view", "report"];
+export const PATH_KEYS: readonly string[] = ["view", "report", "account"];
 
 /** Every name this app reads after "?" in its "#" address, plus the report sort. EDIT PER APP. */
-export const FILTER_KEYS: readonly string[] = ["sortedby", "dir"];
+export const FILTER_KEYS: readonly string[] = ["q", "jur", "nojur", "streets", "nostreets", "sortedby", "dir"];
 
 /** "down" = highest first / Z to A. "up" = lowest first / A to Z. */
 export type SortDir = "up" | "down";

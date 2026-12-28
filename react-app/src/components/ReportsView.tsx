@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
 import type { WaterAccount, WaterLocation } from "../types/account";
-import { REPORTS, routeHash, type ReportId } from "../routes";
+import { REPORTS, routeHash, withoutSort, type ReportId } from "../routes";
 import type { UnplacedAccount } from "../data/unplaced";
 import { queryLink, readSort, writeSort, type SortDir } from "../lib/reportLinks";
 
 interface ReportsViewProps {
   locations: WaterLocation[];
+  /** The search box's text: rows are narrowed to it, as the Accounts List is. */
+  search: string;
   /** Accounts with no pin at all (unplaced.json); the "Not on the map" report shows only when there are some. */
   unplaced: UnplacedAccount[];
   report: ReportId;
-  /** The sort part of the address (after "?"). The sort lives there, not in state. */
+  /** The part of the address after "?": the filters and this report's sort. The sort lives there, not in state. */
   query: string;
   /** Show this account's location on the map and open its details. */
   onShowOnMap: (loc: WaterLocation) => void;
@@ -55,7 +57,7 @@ function compare(a: string, b: string): number {
  * the sort is in the address (?sortedby=<column>&dir=up|down), the sorted column
  * is marked and named in words, and Copy link hands out a link with no "#".
  */
-export default function ReportsView({ locations, unplaced, report, query, onShowOnMap }: ReportsViewProps) {
+export default function ReportsView({ locations, search, unplaced, report, query, onShowOnMap }: ReportsViewProps) {
   // "Not on the map" is offered only when the data has such accounts; a link to it otherwise opens the first report.
   const reports = REPORTS.filter((r) => r.id !== "unplaced" || unplaced.length > 0);
   const def = reports.find((r) => r.id === report) ?? reports[0];
@@ -63,8 +65,11 @@ export default function ReportsView({ locations, unplaced, report, query, onShow
 
   const base = useMemo<Row[]>(() => {
     const rows: Row[] = [];
+    const text = search.trim().toLowerCase();
+    const found = (acct: string, street: string) => !text || acct.toLowerCase().includes(text) || street.toLowerCase().includes(text);
     if (def.id === "unplaced") {
       for (const a of unplaced) {
+        if (!found(a.acct, a.street)) continue;
         rows.push({ acct: a.acct, address: a.street, jurisdiction: "", issue: a.reason, note: "Not on the map: no pin could be set for this address." });
       }
       return rows.sort((x, y) => compare(x.address, y.address));
@@ -72,7 +77,7 @@ export default function ReportsView({ locations, unplaced, report, query, onShow
     const want = (a: WaterAccount) => (def.id === "review" ? !!a.review : !!a.approx && !a.review);
     for (const loc of locations) {
       for (const a of loc.accounts) {
-        if (!want(a)) continue;
+        if (!want(a) || !found(a.acct, a.street)) continue;
         rows.push({
           acct: a.acct,
           address: a.street,
@@ -85,7 +90,7 @@ export default function ReportsView({ locations, unplaced, report, query, onShow
     }
     // The report's own order: by address, house numbers as numbers.
     return rows.sort((x, y) => compare(x.address, y.address));
-  }, [locations, unplaced, def.id]);
+  }, [locations, unplaced, search, def.id]);
 
   // The sort the link asks for. A column this report does not have means the report's own order.
   const asked = readSort(new URLSearchParams(query));
@@ -97,8 +102,11 @@ export default function ReportsView({ locations, unplaced, report, query, onShow
     return sortDir === "down" ? out.reverse() : out;
   }, [base, sortCol, sortDir]);
 
-  const go = (id: ReportId, q = "") => {
-    window.location.hash = routeHash({ view: "reports", report: id, query: q });
+  // The search and filters in the address carry over; only the sort is replaced.
+  const go = (id: ReportId, sort = "") => {
+    const q = new URLSearchParams(withoutSort(query));
+    new URLSearchParams(sort).forEach((v, k) => q.set(k, v));
+    window.location.hash = routeHash({ view: "reports", report: id, query: q.toString().replace(/%2C/g, ",").replace(/\+/g, "%20") });
   };
   const sortBy = (c: Column) => {
     const next: SortDir = sortCol?.key === c.key && sortDir === "up" ? "down" : "up";
@@ -138,7 +146,7 @@ export default function ReportsView({ locations, unplaced, report, query, onShow
         <button
           type="button"
           className="copy-link"
-          title="Copy a link to this report, with its sort, to send to someone. The link opens the report on whatever data the app holds that day."
+          title="Copy a link to this report, with its filters and sort, to send to someone. The link opens the report on whatever data the app holds that day."
           onClick={copyLink}
         >
           {copied === "yes" ? "Link copied" : copied === "no" ? "Copy failed" : "Copy link"}

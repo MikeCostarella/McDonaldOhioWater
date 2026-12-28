@@ -83,3 +83,10 @@ From `C:\projects\Statehouse\design\how-this-fleet-goes-wrong.md`:
   are vendored from FleetShareableCodeComponents. Do not edit them here.
 - Tabs live in the address: `#/view/map`, `#/view/list`, `#/view/summary` (and `#/view/reports`,
   `#/report/<id>` once rebuilt). See `src/routes.ts`.
+- **Every view can be linked to** (FleetStandards "Report links"): the address carries the tab,
+  the open account (`#/view/map/account/<number>`), the search (`?q=`), the Jurisdiction and Street
+  filters (`?jur=` / `?nojur=`, `?streets=` / `?nostreets=`, names joined with `~`) and a report's
+  sort. The reports and the Accounts List obey the same search and filters. Copy link (beside
+  Clear, in the Reports tab and in an account's details) hands out the no-`#` form. A new filter
+  or setting that changes what is listed must be added to `src/routes.ts` and to `FILTER_KEYS` in
+  `src/lib/reportLinks.ts`, or copied links will drop it.

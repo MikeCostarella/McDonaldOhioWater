@@ -287,6 +287,7 @@ for (const r of rows) {
     // The county address point under an approximate pin, for the note the app shows.
     nearAddress: status === "approximate" ? post?.a ?? "" : "",
     siteNote: site?.note ?? "",
+    siteName: site?.name ?? "",
     oldLat: old?.lat ?? null, oldLon: old?.lon ?? null, oldJurisdiction: old?.jurisdiction ?? "",
     moved: old && lat != null ? Math.round(metres(lat, lon, old.lat, old.lon)) : null,
   });
@@ -546,13 +547,24 @@ console.log(`Reports: ${join(REPORTS, "build-locations.md")} and .csv`);
 // ----------------------------------------------------------------- apply ---
 if (!APPLY) { console.log("\nReport only. Nothing in react-app/public was changed. Re-run with --apply to write locations.json."); process.exit(0); }
 
+// The street an account is filed under in the app's Street filter. The export puts a unit
+// in front of the street on some rows ("A GREAT EAST PLAZA", "F12 EASTWOOD MALL"); those are
+// filed under the street itself, and a site's accounts under the site's name. A lettered
+// street ("A ST") and a direction ("E PARK AVE") are left alone. Matching is not affected:
+// this is only the label the app shows.
+const UNIT_LEAD = /^(?:[A-DF-MO-RT-VX-Z]|[A-Z]\d{1,2})\s+(?=\S)/;
+const filedUnder = (a) => {
+  if (a.siteName) return a.siteName.toUpperCase();
+  const rest = a.streetName.replace(UNIT_LEAD, "");
+  return rest !== a.streetName && !(rest.split(" ").length === 1 && TYPES.has(rest)) ? rest : a.streetName;
+};
 const locations = [...locMap.values()].map((list) => {
-  const names = count(list, (a) => a.streetName).map(([k]) => k);
+  const names = count(list, (a) => filedUnder(a)).map(([k]) => k);
   const loc = {
     lat: list[0].lat,
     lon: list[0].lon,
     // approx: true marks an account whose pin is the nearest known number on its street, or an unconfirmed old pin.
-    accounts: list.map((a) => ({ acct: a.acct, street: a.street, city: a.city, state: a.state, zip: a.zip, lat: a.lat, lon: a.lon, parcel: a.parcel, ...(a.parcel ? { parcelLink: a.parcelRule } : {}), status: a.status, streetName: a.streetName, ...(a.placeStatus !== "placed" ? { approx: true } : {}), ...(a.approxNote ? { approxNote: a.approxNote } : {}),
+    accounts: list.map((a) => ({ acct: a.acct, street: a.street, city: a.city, state: a.state, zip: a.zip, lat: a.lat, lon: a.lon, parcel: a.parcel, ...(a.parcel ? { parcelLink: a.parcelRule } : {}), status: a.status, streetName: filedUnder(a), ...(a.placeStatus !== "placed" ? { approx: true } : {}), ...(a.approxNote ? { approxNote: a.approxNote } : {}),
       // Review accounts carry their issue and the note for the app's "Accounts to review" report.
       ...(a.placeStatus === "review" ? { review: a.reason, ...(reviewNotes[a.acct] ? { reviewNote: reviewNotes[a.acct] } : {}) } : {}) })),
     jurisdiction: list[0].jurisdiction,

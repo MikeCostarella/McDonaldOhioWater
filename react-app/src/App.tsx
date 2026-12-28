@@ -21,7 +21,8 @@ import MultiSelectFilter from "./components/MultiSelectFilter";
 import MainMenu from "./components/MainMenu";
 import JurisdictionSummary from "./components/JurisdictionSummary";
 import { useBaseMap } from "./vendor/basemaps/useBaseMap";
-import { TABS, parseHash, routeHash, type AppView, type Route } from "./routes";
+import { SORT_NAMES, TABS, parseHash, readTicks, routeHash, withoutSort, writeTicks, type AppView, type Route } from "./routes";
+import { queryLink } from "./lib/reportLinks";
 import ReportsView from "./components/ReportsView";
 import Legend from "./components/Legend";
 import BuildStamp from "./components/BuildStamp";
@@ -41,8 +42,13 @@ export default function App() {
   const [parcels, setParcels] = useState<ParcelIndex>({});
   const [unplaced, setUnplaced] = useState<UnplacedAccount[]>([]);
   const [selected, setSelected] = useState<WaterLocation | null>(null);
-  const [query, setQuery] = useState("");
+  // The address this page was opened on. A link can carry a search, filters and an account.
+  const opened = useRef(parseHash(window.location.hash));
+  /** The search the map was last framed on, so returning to the Map tab does not move it again. */
+  const framedFor = useRef("");
+  const [query, setQuery] = useState(() => new URLSearchParams(opened.current.query).get("q") ?? "");
   const [noResult, setNoResult] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const [boundaryVisible, setBoundaryVisible] = useState({
     municipalities: false,
     townships: false,
@@ -55,14 +61,22 @@ export default function App() {
   // so a link opens on its tab and Back/Forward move between tabs.
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   const view = route.view;
+  // A new address from outside (Back, Forward, a pasted link): take its tab now; its search,
+  // filters and account are applied by the effect below once the data is in.
+  const [arrived, setArrived] = useState<Route | null>(() => opened.current);
   useEffect(() => {
-    const onHash = () => setRoute(parseHash(window.location.hash));
+    const onHash = () => {
+      const r = parseHash(window.location.hash);
+      setRoute(r);
+      setArrived(r);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const setView = useCallback((next: AppView) => {
     setRoute((r) => {
-      const to = { ...r, view: next, query: next === "reports" ? r.query : "" };
+      // The search and filters carry over to the new tab; a report's sort does not leave Reports.
+      const to = { ...r, view: next, account: null, query: next === "reports" ? r.query : withoutSort(r.query) };
       const hash = routeHash(to);
       if (window.location.hash !== hash) window.location.hash = hash;
       return to;
@@ -110,6 +124,7 @@ export default function App() {
       setNoResult(true);
       return;
     }
+    framedFor.current = q;
 
     if (hits.length === 1) {
       // A single hit — zoom to it and open its details.
@@ -171,19 +186,77 @@ export default function App() {
     [locations],
   );
 
-  // Default to all jurisdictions selected once data has loaded.
+  // --- The address and the page keep each other in step (fleet standard: filters-in-link) ---
+  // 1. An address from outside sets the search, the filters and the open account. With no
+  //    filter named, every jurisdiction and street is ticked.
   useEffect(() => {
-    if (jurOptions.length && selectedJur === null) {
-      setSelectedJur(new Set(jurOptions.map((o) => o.name)));
+    if (!arrived || !locations) return;
+    const q = new URLSearchParams(arrived.query);
+    setSelectedJur(readTicks(q, "jur", "nojur", jurOptions.map((o) => o.name)));
+    setSelectedStreets(readTicks(q, "streets", "nostreets", streetOptions.map((o) => o.name)));
+    const text = q.get("q") ?? "";
+    setQuery(text);
+    const want = arrived.account;
+    const loc = want ? locations.find((l) => l.accounts.some((a) => a.acct === want)) ?? null : null;
+    if (loc) {
+      // An account link: go to its pin and open its details.
+      window.setTimeout(() => {
+        mapRef.current?.invalidateSize();
+        mapRef.current?.setView([loc.lat, loc.lon], 18);
+        setSelected(loc);
+      }, 150);
+    } else {
+      setSelected(null);
+      // Frame the map only for a search this page has not already run (a link, Back or Forward),
+      // not every time the visitor comes back to the Map tab.
+      const hits = text && text !== framedFor.current ? findAllLocations(locations, text) : [];
+      framedFor.current = text;
+      if (hits.length && arrived.view === "map") {
+        // A search link: frame what it finds, as pressing Search would.
+        window.setTimeout(() => {
+          mapRef.current?.invalidateSize();
+          if (hits.length === 1) mapRef.current?.setView([hits[0].lat, hits[0].lon], 17);
+          else mapRef.current?.fitBounds(hits.map((h) => [h.lat, h.lon] as [number, number]), { padding: [60, 60], maxZoom: 16 });
+        }, 150);
+      }
     }
-  }, [jurOptions, selectedJur]);
+    setArrived(null);
+  }, [arrived, locations, jurOptions, streetOptions]);
 
-  // Default to all streets selected once data has loaded.
+  // 2. What the visitor then does is written back, so the address bar (and Copy link) always
+  //    says what is on screen. Written in place: it adds no Back steps of its own.
   useEffect(() => {
-    if (streetOptions.length && selectedStreets === null) {
-      setSelectedStreets(new Set(streetOptions.map((o) => o.name)));
+    if (arrived || !locations || selectedJur === null || selectedStreets === null) return;
+    const q = new URLSearchParams();
+    // The search box as it stands: the Accounts List and the reports narrow as it is typed.
+    if (query.trim()) q.set("q", query.trim());
+    writeTicks(q, "jur", "nojur", selectedJur, jurOptions.map((o) => o.name));
+    writeTicks(q, "streets", "nostreets", selectedStreets, streetOptions.map((o) => o.name));
+    if (route.view === "reports") {
+      const old = new URLSearchParams(route.query);
+      for (const k of SORT_NAMES) if (old.get(k)) q.set(k, old.get(k) as string);
     }
-  }, [streetOptions, selectedStreets]);
+    const account = selected ? selected.accounts[0].acct : null;
+    const tail = q.toString().replace(/%2C/g, ",").replace(/\+/g, "%20");
+    // The front page with nothing set keeps its bare address.
+    if (!window.location.hash && route.view === "map" && !account && !tail) return;
+    const hash = routeHash({ view: route.view, report: route.report, account, query: tail });
+    if (window.location.hash !== hash) {
+      window.history.replaceState(null, "", hash);
+      setRoute(parseHash(hash));
+    }
+  }, [arrived, locations, selected, query, selectedJur, selectedStreets, jurOptions, streetOptions, route.view, route.report, route.query]);
+
+  // The address already carries the tab, search and filters; this is for phones and the
+  // installed app, where there is no address bar to copy from.
+  const copyLink = useCallback(() => {
+    const done = (ok: boolean) => {
+      setCopied(ok ? "yes" : "no");
+      window.setTimeout(() => setCopied(null), 2500);
+    };
+    if (!navigator.clipboard) return done(false);
+    navigator.clipboard.writeText(queryLink()).then(() => done(true), () => done(false));
+  }, []);
 
   // The active filter selections, guarded exactly as they are for the map so
   // the list view shows precisely the same set the markers do.
@@ -322,6 +395,16 @@ export default function App() {
         >
           Filters{filtersOn ? ` (${filtersOn})` : ""} <span className="filter-chevron" aria-hidden="true">&#9656;</span>
         </button>
+        {shown !== "reports" && (
+          <button
+            type="button"
+            className="copy-link"
+            onClick={copyLink}
+            title="Copy a link to exactly this view (tab, search and filters) to send to someone. The link opens on whatever data the app holds that day."
+          >
+            {copied === "yes" ? "Link copied" : copied === "no" ? "Copy it from the address bar" : "Copy link"}
+          </button>
+        )}
         {noResult && <span className="search-msg">No accounts found matching: {query}</span>}
         <div className={`filter-fold${filtersOpen ? " open" : ""}`}>
         {hasJurisdictions && selectedJur && (
@@ -386,7 +469,7 @@ export default function App() {
       {shown === "summary" && <JurisdictionSummary locations={filtered} />}
 
       {shown === "reports" && (
-        <ReportsView locations={locations ?? []} unplaced={unplaced} report={route.report} query={route.query} onShowOnMap={showOnMap} />
+        <ReportsView locations={filtered} search={query} unplaced={unplaced} report={route.report} query={route.query} onShowOnMap={showOnMap} />
       )}
 
       <AccountDialog location={selected} parcels={parcels} onClose={() => setSelected(null)} />

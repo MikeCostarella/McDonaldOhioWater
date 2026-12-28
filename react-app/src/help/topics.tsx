@@ -64,6 +64,12 @@ export function buildHelpTopics(counts: {
             </p>
           )}
           <p>
+            <b>Copy link</b>, beside Clear, copies a link to exactly what is on screen: the tab, the search and the
+            Jurisdiction and Street filters. An account's details have their own <b>Copy link</b>, which opens the map
+            on that account. A link holds the question, not the answer: it opens on whatever data the app has that
+            day.
+          </p>
+          <p>
             Each tab has its own address, so a link opens straight on it: <code>#/view/map</code>,{" "}
             <code>#/view/list</code>, <code>#/view/summary</code>
             {rebuilt && (
@@ -179,8 +185,8 @@ export function buildHelpTopics(counts: {
           </p>
           <p>
             Click a heading to sort by it and again to turn it around; the line above the table says the order in
-            words. Click a row to go to that pin on the map with its details open. The reports always list every such
-            account: the Jurisdiction and Street filters do not narrow them.
+            words. Click a row to go to that pin on the map with its details open. The search and the Jurisdiction and Street
+            filters narrow the reports as they narrow the Accounts List, and a copied link carries them.
           </p>
           <p>
             <b>Copy link</b> copies a link to the report with its sort, for example{" "}

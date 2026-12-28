@@ -29,6 +29,7 @@ Pins are placed from Trumbull County's own address points and parcels (`react-ap
 - **Boundary overlays** — municipal (dashed amber) and township (solid blue-gray) outlines, toggled from the legend
 - **PWA** — installable, with cached map tiles and app shell for offline use; footer shows the deploy timestamp
 - **Tabs with their own addresses** — Map, List and By jurisdiction (`#/view/map`, `#/view/list`, `#/view/summary`), a fleet accordion menu, and a Help pane
+- **Links to any view** — the address carries the tab, the search, the Jurisdiction and Street filters, a report's sort and the open account; **Copy link** copies it in a form that survives being pasted anywhere
 - **Link preview** — Open Graph tags and `og-image.png` (redraw with `python tools\make-og-image.py`)
 - **Mobile responsive** — controls wrap below 640px, the legend starts collapsed, and dialogs/dropdowns stay within the viewport
 

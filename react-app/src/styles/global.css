@@ -207,6 +207,8 @@ body {
 }
 #search-bar button:hover { background: var(--btn-primary-hover); }
 #search-bar button.clear { background: var(--btn-clear); }
+/* Copy link: a quiet button, like Clear, so Search stays the one that stands out. */
+#search-bar button.copy-link { background: var(--btn-clear); white-space: nowrap; }
 #search-bar .search-msg { font-size: 0.78em; color: #F44336; margin-left: 4px; }
 
 /* --- Density legend (bottom-right overlay), ported from prototype --- */
@@ -671,6 +673,8 @@ a.menu-item { text-decoration: none; box-sizing: border-box; }
   border-bottom: 1px solid var(--border-card);
 }
 .dialog-jurisdiction.outside { color: #E040FB; }
+/* One note for every account on the pin, above the cards. */
+.dialog-shared-note { margin: 10px 18px 0; }
 .dialog-jurisdiction b { color: inherit; }
 
 .outcity-toggle {
