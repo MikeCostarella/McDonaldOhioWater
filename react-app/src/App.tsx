@@ -209,10 +209,14 @@ export default function App() {
     (selectedStreets && selectedStreets.size < streetOptions.length ? 1 : 0);
 
   // True once the pins have been rebuilt from county data (scripts/build-locations.mjs):
-  // those builds mark accounts with a parcel link or an approximate flag. Until
+  // those builds mark accounts with how their parcel was linked, or with a review reason. Until
   // then there is nothing for the Reports tab to list, so it stays hidden.
   const rebuilt = useMemo(
-    () => (locations ?? []).some((l) => l.accounts.some((a) => a.parcelLink !== undefined || a.approx || a.review)),
+    () => (locations ?? []).some((l) => l.accounts.some((a) => a.parcelLink !== undefined || a.review)),
+    [locations],
+  );
+  const approxCount = useMemo(
+    () => (locations ?? []).reduce((t, l) => t + l.accounts.filter((a) => a.approx).length, 0),
     [locations],
   );
   const tabs = useMemo(() => TABS.filter((t) => t.id !== "reports" || rebuilt), [rebuilt]);
@@ -365,7 +369,7 @@ export default function App() {
           selectedJurisdictions={activeJur}
           selectedStreets={activeStreets}
         />
-        <Legend boundaryVisible={boundaryVisible} onToggleBoundary={toggleBoundary} showApprox={rebuilt} />
+        <Legend boundaryVisible={boundaryVisible} onToggleBoundary={toggleBoundary} showApprox={approxCount > 0} />
       </div>
 
       {shown === "list" && (

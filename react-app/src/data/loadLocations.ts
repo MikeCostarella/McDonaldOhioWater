@@ -32,6 +32,8 @@ export async function loadLocations(): Promise<WaterLocation[]> {
     jurisdiction: loc.jurisdiction,
     streetName: loc.streetName,
     streetNames: loc.streetNames,
+    // A location is approximate when any account on it is: the map's dashed edge and tooltip read this.
+    approx: loc.accounts.some((a) => a.approx) || undefined,
     accounts: loc.accounts.map((a) => ({
       ...a,
       lat: Number(a.lat),

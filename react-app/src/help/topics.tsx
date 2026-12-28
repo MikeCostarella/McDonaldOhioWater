@@ -120,7 +120,7 @@ export function buildHelpTopics(counts: {
             Each circle is one service location, coloured and sized by how many accounts share it; the{" "}
             <b>Account Density</b> legend gives the steps (single, 2–4, 5–9, 10+). Nearby markers cluster when zoomed
             out and separate as you zoom in; clicking a cluster zooms in on it. Locations outside the {LIMITS} carry
-            a magenta ring{rebuilt && (
+            a magenta ring{counts.approx > 0 && (
               <>
                 , and a dashed edge marks an <HelpLink topic="about-data">approximate location</HelpLink>
               </>
@@ -277,16 +277,33 @@ export function buildHelpTopics(counts: {
             </>
           ) : (
             <>
-              <p>
-                The accounts come from a {WATER.supplier} water account export. Each address was placed on the map by a
-                geocoder, and each location's jurisdiction was then worked out from its map position against U.S.
-                Census boundaries.
-              </p>
-              <p>
-                <b>Some pins are approximate.</b> Where an address could not be placed exactly, a pin can sit away
-                from its address, and a misplaced pin can also put an account in the wrong jurisdiction. A rebuild of
-                the locations against the county's own address points is planned.
-              </p>
+              {WATER.firstBuild === "parcels" ? (
+                <>
+                  <p>
+                    The accounts come from a {WATER.supplier} water account list. Each address was matched to a{" "}
+                    {WATER.county} County parcel and pinned there, and each location's jurisdiction was then worked
+                    out from its map position against U.S. Census boundaries.
+                  </p>
+                  <p>
+                    <b>{n(counts.approx)} accounts have an approximate pin.</b> Their exact house number was not
+                    found, so the pin sits on the nearest known house number on the same street. Their details say
+                    so, and they have a dashed edge on the map.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    The accounts come from a {WATER.supplier} water account export. Each address was placed on the map
+                    by a geocoder, and each location's jurisdiction was then worked out from its map position against
+                    U.S. Census boundaries.
+                  </p>
+                  <p>
+                    <b>Some pins are approximate.</b> Where an address could not be placed exactly, a pin can sit away
+                    from its address, and a misplaced pin can also put an account in the wrong jurisdiction. A rebuild
+                    of the locations against the county's own address points is planned.
+                  </p>
+                </>
+              )}
             </>
           )}
           <p>

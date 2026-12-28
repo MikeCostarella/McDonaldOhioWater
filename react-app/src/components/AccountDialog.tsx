@@ -94,7 +94,7 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                     &#8776; Approximate location.{" "}
                     {a.review
                       ? `Needs review: ${a.review} The pin is an earlier position nobody has confirmed.${a.reviewNote ? ` ${a.reviewNote}` : ""}`
-                      : a.approxNote ?? "This address could not be placed exactly."}
+                      : a.approxNote ?? "This address could not be placed exactly, so the pin is on the nearest known house number on the same street."}
                   </div>
                 )}
                 <div className="coord-block">

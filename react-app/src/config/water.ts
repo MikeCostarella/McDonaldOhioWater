@@ -18,6 +18,12 @@ export const WATER = {
   beyond: "Weathersfield Township",
   /** County whose parcels app the Open parcel button opens. */
   county: "Trumbull",
+  /**
+   * How the pins were first placed, for the help text shown until
+   * scripts/build-locations.mjs has rebuilt them: "geocoder" (an outside
+   * geocoding service) or "parcels" (matched to county parcels).
+   */
+  firstBuild: "geocoder" as "geocoder" | "parcels",
   /** Where the map opens. */
   mapCenter: [41.15972472901409, -80.72895425690142] as [number, number],
   mapZoom: 14,
