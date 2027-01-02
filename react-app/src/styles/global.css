@@ -566,6 +566,8 @@ a.menu-item { text-decoration: none; box-sizing: border-box; }
 .parcel-sub { color: var(--text-card-label); }
 .btn-parcel { background: var(--btn-parcel); color: #fff; }
 .btn-parcel:hover { background: var(--btn-parcel-hover); }
+.btn-legis { background: #4b3f8f; color: #fff; }
+.btn-legis:hover { background: #3a3072; }
 
 /* --- Approximate-location cues (details box + legend) --- */
 .acct-approx {

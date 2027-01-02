@@ -1,5 +1,5 @@
 import { WATER } from "../config/water";
-import { parcelsAppLink } from "../vendor/address-lookup/addressLookup.js";
+import { legislatorsLink, parcelsAppLink } from "../vendor/address-lookup/addressLookup.js";
 
 /**
  * What the app knows about a county parcel a water account sits on. Written by
@@ -68,4 +68,14 @@ export const dollars = (n: number | null | undefined): string =>
  */
 export function openParcelUrl(parcelId: string, lat: number, lon: number): string | null {
   return parcelsAppLink(WATER.county, { parcelId, lat, lon });
+}
+
+/**
+ * Link to the state representative and state senator for a service address, and
+ * the bills they sponsored, in the fleet's Ohio Legislation app. Built by the
+ * shared address-lookup library. The link carries the pin and the street address
+ * only: no account number and no customer name.
+ */
+export function legislatorsUrl(lat: number, lon: number, address: string): string | null {
+  return legislatorsLink(lat, lon, address);
 }

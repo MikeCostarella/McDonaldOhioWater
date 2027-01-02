@@ -4,7 +4,7 @@ import type { WaterLocation } from "../types/account";
 import { HOME_JURISDICTION } from "../types/account";
 import CopyCoordsButton from "./CopyCoordsButton";
 import CopyLinkButton from "./CopyLinkButton";
-import { dollars, landUseLabel, openParcelUrl, type ParcelIndex } from "../data/parcels";
+import { dollars, landUseLabel, legislatorsUrl, openParcelUrl, type ParcelIndex } from "../data/parcels";
 
 interface AccountDialogProps {
   /** The selected location, or null when the dialog is closed. */
@@ -87,6 +87,7 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
             // Parcel facts exist only once the pins have been rebuilt from county data.
             const hasParcels = Object.keys(parcels).length > 0;
             const parcelUrl = a.parcel ? openParcelUrl(a.parcel, a.lat, a.lon) : null;
+            const legisUrl = legislatorsUrl(a.lat, a.lon, `${a.street}, ${a.city}`.replace(/\s+/g, " ").trim());
 
             return (
               <div className="acct-card" key={a.acct}>
@@ -190,6 +191,17 @@ export default function AccountDialog({ location, parcels, onClose }: AccountDia
                       title={`Open this parcel in the ${WATER.county} County Parcels app (new tab)`}
                     >
                       &#127969; Open parcel
+                    </a>
+                  )}
+                  {legisUrl && (
+                    <a
+                      className="map-btn btn-legis"
+                      href={legisUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Open the Ohio Legislation app on this spot: its state representative and state senator, and the bills they sponsored in the Ohio General Assembly"
+                    >
+                      &#127963; State Legislators
                     </a>
                   )}
                   <a
